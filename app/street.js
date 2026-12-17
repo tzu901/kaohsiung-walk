@@ -1,4 +1,4 @@
-import {curb} from './surface.js'
+import {curb,median} from './surface.js'
 import {openShaft} from './station.js'
 import * as T from 'three'
 
@@ -126,7 +126,7 @@ export function vehicles(scene,box,d){
  const tire=new T.CylinderGeometry(1,1,1,16),rubber=new T.MeshLambertMaterial({color:0x202224})
  const wheels=[]
  d.obstacles=[]
- for(const [a,b] of [[3,49],[54,81]])d.obstacles.push([a,171-(a+26)*109/308,b,171-(b+26)*109/308,.54])
+ for(const [a,b] of median)d.obstacles.push([a,171-(a+26)*109/308,b,171-(b+26)*109/308,.54])
  function scooter(x,z,a,color){
   const co=Math.cos(a),si=Math.sin(a)
   function part(u,y,v,w,h,l,t){box(x+u*co+v*si,y,z-u*si+v*co,w,h,l,t,a)}

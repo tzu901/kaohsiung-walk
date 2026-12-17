@@ -14,6 +14,8 @@ def write_json(path, value):
 
 # Keep attribution text and license links without third-party photo query URLs.
 credits = (src/'sources.html').read_text('utf8')
+credits = re.sub(r'5\s*m\s*DEM', 'DEM', credits)
+credits = re.sub(r'視點 DEM 為 5\s*公尺地形網格內插值。', '視點高程由地形網格內插。', credits)
 credits = re.sub(r'<a href="https://www[.]mapillary[.]com/[^"]*"[^>]*>(.*?)</a>',r'\1',credits)
 if re.search(r'pkey=|access_token=|www[.]mapillary[.]com', credits, re.I):
     raise ValueError('Unexpected external reference')

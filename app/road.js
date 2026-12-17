@@ -1,4 +1,4 @@
-import {curb} from './surface.js'
+import {curb,median} from './surface.js'
 export {markings} from './markings.js'
 export function grate(box,x,z,a){
  // Apply the same local-to-world transform to frame, rim and slats.
@@ -49,7 +49,7 @@ export function furniture(box,sign,d){
  }
  // The central railing in the east-facing street photograph stops at the crossing.
  const a=Math.atan2(109,308)
- for(const [start,end] of [[3,49],[54,81]]){
+ for(const [start,end] of median){
   const at=(x,y,w,h,l,col)=>box(x,y,171-(x+26)*109/308,w,h,l,col,a)
   at((start+end)/2,.09,(end-start)/Math.cos(a),.18,.62,0x999789)
   for(const y of [.36,1.02])at((start+end)/2,y,(end-start)/Math.cos(a),.06,.074,0x494f50)

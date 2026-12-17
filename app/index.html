@@ -18,7 +18,7 @@
 <label><input type="checkbox" id="sound" checked> 環境音效</label>
 <label><input type="checkbox" id="chair"> 輪椅視角</label>
 <label><input type="checkbox" id="breeze" > 落葉、樹冠與水波動畫</label>
-<label><input type="checkbox" id="traffic" checked> 動態車流與行人（SUMO）</label>
+<label><input type="checkbox" id="traffic" checked> 動態車流（SUMO）與信令模擬人流</label>
 <label>車流密度 <span id="densityValue">100%</span><input type="range" id="density" min="25" max="200" step="25" value="100"></label>
 <label><input type="checkbox" id="trees"   checked> 顯示樹木</label>
 <small id="notice"></small><a href="/sources.html" target="_blank" rel="noopener">來源與授權</a>
@@ -30,7 +30,25 @@
 <div class="row"><button id="recenter">回到立面</button><a href="/sources.html" target="_blank" rel="noopener">影像來源與授權 ↗</a></div>
 <small>依照片重建立面，柱距、退縮與高度為近似值。影像年份不代表現在店況。</small>
 </div>
-<div id="sampleHint" class="panel" role="status" hidden></div><div id="pins"></div>
+<div id="lab" class="panel" hidden>
+<div class="row"><select id="metric" aria-label="研究圖層"></select><button id="planTrip">遮蔭導航</button></div>
+<div class="row" id="guidance" hidden><button id="startLine">從 A 步行</button><button id="removeLine">清除路線</button></div><div id="sampleHint" role="status"></div>
+<div id="scaleKey" hidden></div>
+<details id="method"><summary>圖層說明</summary><div id="methodNote"></div></details>
+</div>
+<dialog id="planner" aria-labelledby="planTitle">
+<div class="row"><strong id="planTitle">步行路線比較</strong><button id="endPlan" aria-label="關閉">×</button></div>
+<div class="planLayout">
+<canvas width="1200" height="1200" id="planMap"></canvas>
+<div id="itinerary">
+<div id="planTime"></div>
+<div class="row"><button id="originPick">A 起點</button><select id="originPlace"></select></div>
+<div class="row"><button id="goalPick">B 終點</button><select id="goalPlace"></select></div>
+<p id="planHint"></p><div id="options"></div>
+<button id="follow">在場景顯示路線</button>
+<p id="planNote"></p>
+</div></div>
+</dialog><div id="pins"></div>
 <dialog id="welcome" aria-labelledby="tourTitle">
 <div class="row"><span id="tourIcon"></span><strong id="tourCount"></strong><button id="tourSkip">略過</button></div>
 <div aria-live="polite"><h2 id="tourTitle"></h2><p id="tourBody"></p></div>
@@ -62,8 +80,11 @@
 <div id="plot"></div><div id="seriesKey"></div>
 <div class="sample-scroll"><table id="seriesTable"></table></div>
 <button id="saveSeries">下載 CSV</button><p id="modelNote"></p></dialog>
-<dialog id="research"><button id="finish" aria-label="關閉">×</button><h2>道路與人行道日照分析</h2><div id="summary" role="status"></div>
+<dialog id="research"><button id="finish" aria-label="關閉">×</button><h2>建物與地表日照分析</h2><div id="summary" role="status"></div>
 <div id="exports" hidden>
+ <div class="sample-head buildings"><strong id="buildingLabel">建物與地表</strong><span>1 × 1 m</span></div>
+ <div id="buildingSummary"></div>
+ <div class="row"><button id="saveBuildings">建物統計 CSV</button><button id="saveFine">地表與屋頂 1 m CSV</button></div>
  <div class="sample-head"><strong>採樣點統計表</strong><span>5 × 5 m · 25 m²</span></div>
  <div class="sample-scroll" tabindex="0"><table id="gridStats"></table></div>
  <details id="points"><summary>逐點明細</summary>
@@ -72,8 +93,8 @@
  </details>
  <div class="row"><button id="saveStats">統計 CSV</button><button id="savecsv">採樣點 CSV</button><button id="savegeojson">採樣點 GeoJSON</button><button id="saveGrid">網格 GeoJSON</button></div>
 </div>
-<details><summary>取樣方法與限制</summary><p>每格取中心點，保留車道或人行道上且位於建物外的點。網格面積為完整格數乘以 25 m²，未裁切到路面邊界。遮蔭率按所選時間計算，日照時數為當日估計。視點高 1.5 m，每 15 分鐘模擬一次，採 1 m 柵格、晴空與實心樹冠假設。未計場景外遮擋、騎樓開口與雲量。</p></details>
+<details><summary>取樣方法與限制</summary><p>建物屋頂及地表按 1 m 分析，立面以四向外露面積加權，重疊區採最高屋頂。道路採樣另以 5 m 格心計算，保留車道或人行道上且位於建物外的點。網格面積為完整格數乘以 25 m²，未裁切到路面邊界。遮蔭率按所選時間計算，日照時數為當日估計。視點高 1.5 m，每 15 分鐘模擬一次，採 1 m 柵格、晴空與實心樹冠假設。未計場景外遮擋、騎樓開口與雲量。</p></details>
 <button id="analyze">重新計算</button></dialog>
-<dialog id="feature"><button id="dismissFeature" aria-label="關閉建物資訊">×</button><h2>建物查詢</h2><p id="attributes"></p><div class="row"><button id="geojson">匯出 GeoJSON</button><button id="csv">匯出 CSV</button></div><small>匯出點為點選位置。高度來自 KMZ，底圖高程取自 5 m DEM。</small></dialog>
+<dialog id="feature"><button id="dismissFeature" aria-label="關閉建物資訊">×</button><h2>建物查詢</h2><p id="attributes"></p><div class="row"><button id="geojson">匯出 GeoJSON</button><button id="csv">匯出 CSV</button></div><small>匯出點為點選位置。高度來自 KMZ，底圖高程取自 DEM。</small></dialog>
 <dialog id="finder"><button id="dismiss" aria-label="關閉搜尋">×</button><h2>搜尋地點</h2><input type="search" placeholder="地標、路名、里名或建物編號" aria-label="搜尋地點" id="query"><div id="results"></div></dialog>
 <script type="module" src="/main.js"></script></body></html>

@@ -5,12 +5,32 @@ import * as T from 'three'
 
 // Store each wall in a separate texture-array layer. UVs can repeat without
 // sampling a neighbouring facade or bleeding at mip boundaries.
-function materialFor(layers){
+function materialFor(layers,study){
  const material=new T.MeshLambertMaterial({side:T.DoubleSide})
  material.onBeforeCompile=shader=>{
   shader.uniforms.walls=layers
+  Object.assign(shader.uniforms,study)
   shader.vertexShader='attribute float slice; varying vec3 uvw;\n'+shader.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\nuvw=vec3(uv.x,1.-uv.y,slice);')
+  shader.vertexShader='attribute float studyRow; varying vec3 studyPos; varying vec3 studyNormal; varying float rowV;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   studyPos=position;studyNormal=normal;rowV=studyRow;`)
+  shader.fragmentShader=`uniform sampler2D roofMap,wallMap;
+   uniform float studyOn;
+   varying vec3 studyPos,studyNormal;
+   varying float rowV;
+  `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   if(studyOn>0.5){
+    vec3 n=normalize(studyNormal);
+    float side=abs(n.x)>abs(n.z)?(n.x>0.?0.:1.):(n.z>0.?2.:3.);
+    vec4 tint=texture2D(wallMap,vec2((side+.5)/5.,rowV));
+    if(abs(n.y)>.65||studyOn>1.5){
+     vec4 roofColor=texture2D(roofMap,vec2(.5+studyPos.x/600.,.5-studyPos.z/600.));
+     tint=roofColor.a>.5?roofColor:texture2D(wallMap,vec2(.9,rowV));
+    }
+    outgoingLight=mix(outgoingLight,tint.rgb,.86*tint.a);
+   }
+   #include <opaque_fragment>`)
   shader.fragmentShader='uniform highp sampler2DArray walls; varying vec3 uvw;\n'+shader.fragmentShader.replace('#include <map_fragment>',
    'diffuseColor *= texture(walls,uvw);')
  }
@@ -23,6 +43,7 @@ export async function originalWalls(scene,d){
  ])
  if(buildings.length!==d.ids.length||buildings.some(b=>b.id!==d.ids[b.i]))throw Error('LOD1 編號不符，請重跑 survey.py')
  const cells=new Map(),pages=[]
+ d.studyUniforms={roofMap:{value:null},wallMap:{value:null},studyOn:{value:0}}
  d.historic=new T.Group();d.historic.visible=false;scene.add(d.historic)
  d.upper=new T.Group();scene.add(d.upper)
  d.raw=new T.Group();d.raw.visible=false;scene.add(d.raw)
@@ -74,7 +95,8 @@ export async function originalWalls(scene,d){
    geo.setAttribute(name,new T.Float32BufferAttribute(values,n))
   if(delta.some(Boolean))corrected.push([geo,new Float32Array(delta)])
   geo.computeVertexNormals();geo.computeBoundingBox()
-  const mesh=new T.Mesh(geo,materialFor(layers))
+  geo.setAttribute('studyRow',new T.Float32BufferAttribute(slices.map(s=>(buildingIds[s]+.5)/d.buildings.length),1))
+  const mesh=new T.Mesh(geo,materialFor(layers,d.studyUniforms))
   mesh.userData.buildingIds=buildingIds;mesh.userData.layer="building"
   mesh.castShadow=mesh.receiveShadow=true
   if(key.startsWith('historic,'))d.historic.add(mesh)

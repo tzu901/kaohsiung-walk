@@ -2,6 +2,9 @@ import {contains} from './location.js'
 import {stationCoords} from './elevation.js'
 // Centers snapped to the inner 0.7 m sidewalk buffer within 6 m of crosswalk ends.
 export const crossings=[[-68.7,162.65],[-37.46,151.12],[-32.42,156.15],[-26.39,185.3],[-78.34,171.98],[-70.12,205.88],[-63.92,208.5],[-36.2,198.46],[50.46,129.17],[64.02,153.05],[-26.61,-239.03],[5.12,-238.87],[170.21,90.89],[181.14,114.48]]
+// Keep the median opening aligned with the painted Wufu crossing.
+export const median=[[3,56],[63,81]]
+export const wufuCrossing=[55,130,64,153]
 export function curb(x,z){
  let distance=Infinity
  for(const [a,b] of crossings)distance=Math.min(distance,Math.hypot(x-a,z-b))

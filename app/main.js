@@ -36,6 +36,7 @@ async function init(){
  const settings=preferences()
  preparePilot(d,await (await checked('/pilot/survey.json')).json(),false)
  d.originalOnly=true
+ d.shopLights=d.fronts.filter(f=>f.name)
  d.ground={};d.arcades.clear();d.fronts=[]
  d.native=new Set(d.ids.map((_,i)=>i))
  const station=d.buildings.findIndex(([h,r])=>h===8.51&&r[0][0][0]===-113.62)
@@ -60,7 +61,7 @@ async function init(){
  let night=false,wind=0
  const sources={
   trees:{source:'CHMv2',year:2025,accuracy:null,classification:'estimated'},
-  terrain:{source:'5 m DEM, ortho, E_ROADA',year:null,accuracy:null,classification:'derived'},
+  terrain:{source:'DEM, ortho, E_ROADA',year:null,accuracy:null,classification:'derived'},
   building:{source:'KMZ LOD1',year:null,accuracy:null,classification:'source mesh'},
   visual:{source:'procedural',year:null,accuracy:null,classification:'illustration'}
  }
@@ -78,7 +79,7 @@ async function init(){
  traffic.mesh.visible=$('traffic').checked
  $('traffic').onchange=()=>{traffic.mesh.visible=$('traffic').checked;if(!traffic.mesh.visible)traffic.reset();dirty=true}
  const controls=new OrbitControls(camera,el)
- inspectBuildings(el,camera,scene,d,()=>!walking&&!analysis?.active)
+ inspectBuildings(el,camera,scene,d,()=>analysis?.active?!!d.exposure:!walking)
  controls.maxPolarAngle=1.38;controls.minDistance=18;controls.maxDistance=340;controls.enableDamping=true
  let analysis
  let locked=false
@@ -188,7 +189,21 @@ async function init(){
  analysis=research(d,scene,camera,el,()=>{
   if(playing)$('play').click()
   releaseMouse()
- },()=>dirty=true,eyeHeight)
+ },()=>dirty=true,eyeHeight,{
+  position:()=>walking&&!vertical.inside?[player.x,player.z]:null,
+  preview(path){
+   if(walking)return
+   const xs=path.map(p=>p[0]),zs=path.map(p=>p[1])
+   const w=Math.max(...xs)-Math.min(...xs),h=Math.max(...zs)-Math.min(...zs)
+   controls.target.set(Math.min(...xs)+w/2,0,Math.min(...zs)+h/2)
+   const height=Math.max(60,.64*Math.max(w/camera.aspect,h)/Math.tan(camera.fov*Math.PI/360))
+   camera.position.copy(controls.target).add(new T.Vector3(0,height,10));controls.update()
+  },
+  start(path){
+   const [x,z]=path[0],[u,v]=path[Math.min(6,path.length-1)]
+   return mode(true,false,[x,z,Math.atan2(x-u,z-v),-.27],true)
+  }
+ })
  bindSurvey(d,target=>mode(true,false,target,false,true))
  const routes=[[-32,55,-.87,.27],[-41,161,-2.32,.21],[-68,90,-.26,.04],[-277,-48.36,-1.75,.03],[-34,138,-.109,-.055],[...worldCoords(.7,-89),.555,-.035,true],[29.5,165.85,1.90,.025],[26,160.8,2.39,.165],[35.6,160.7,-2.80,.025]]
  explore(d,routes,mode,()=>{
@@ -414,7 +429,7 @@ async function init(){
   }
   if(!document.querySelector('dialog[open]')){if(walking)move(dt);else fly(dt)}
   if($('traffic').checked){
-   traffic.update(dt,walking&&!vertical.inside?player:null);dirty=true
+   traffic.update(dt,walking&&!vertical.inside?player:null,+$('hour').value);dirty=true
   }
   if(climate(camera,dt,walking&&vertical.inside,reduced.matches))dirty=true
   const breeze=$('breeze').checked&&!document.hidden
@@ -424,7 +439,7 @@ async function init(){
    const center=walking?player:controls.target
    if(lightDirty||center.distanceTo(shadowCenter)>16)light(center)
 
-   ambience(camera,night,wind,$('trees').checked,true,breeze&&!(walking&&vertical.inside))
+   ambience(camera,night,wind,$('trees').checked,breeze&&!(walking&&vertical.inside))
    d.detail(camera,()=>dirty=true);overlay();renderer.render(scene,camera);dirty=false
    if(switchStart!==null){
     performance.clearMeasures('切換');performance.measure('切換',{start:switchStart});switchStart=null

@@ -102,12 +102,54 @@ assert(!d.buildings.some(([,rings])=>contains(rings,29.5,165.85)))
 assert(d.walk.some(r=>contains(r,29.5,165.85)))
 const nightRay=sunshine('2026-12-17',0,d.center)
 assert.equal(nightRay.direct+nightRay.diffuse,0)
-let grid,series
+import {nearest,route as walkRoute} from '../app/walknet.js'
+import population from '../app/population.js'
+assert.equal(population.cells.length,36)
+assert(population.cells.every(cell=>cell.length===3&&cell.every(v=>Number.isInteger(v)&&v>=-1&&v<=4)))
+assert.equal(population.cells.filter(cell=>cell.includes(-1)).length,4)
+import {signalWeight} from '../app/mobility.js'
+assert(signalWeight(50,-250,720)>signalWeight(50,-250,1140))
+assert.equal(signalWeight(-250,-250,720),1)
+assert.equal(signalWeight(-250,-250,1140),1)
+let grid,series,net,fine
 const getSeries=analyze({...d,date:'2026-12-17',minute:930,heights:JSON.parse(readFileSync('app/public/terrain.json'))},
- result=>{if(result.rows)grid=result.rows;else series=result})
+ result=>{if(result.rows){grid=result.rows;net=result.net;fine=result.fine}else series=result})
+assert.equal(fine.stats.length,d.buildings.length)
+assert.equal(fine.owner.length,360000)
+assert.equal(fine.stats.reduce((s,b)=>s+b.roof_m2,0),fine.owner.filter(i=>i>=0).length)
+assert(fine.stats.filter(b=>b.roof_m2).length>=680)
+for(const b of fine.stats){
+ for(const key of ['roof','wall']){
+  if(!b[key+'_m2']){assert.equal(b[key+'_sun_hours'],null);continue}
+  assert(b[key+'_sun_hours']>=0&&b[key+'_sun_hours']<15)
+  assert(b[key+'_total_kwh_m2']>=0&&b[key+'_irradiance_w_m2']>=0)
+ }
+}
+assert(fine.stats.some(b=>b.wall_sun_hours>0&&b.roof_sun_hours>b.wall_sun_hours))
+console.log('Signal weights, building exposure and 1 m grid verified')
+const exit=nearest(net,[-30.84,109.94])
+for(const p of [[-148,-23],[39.86,169.44],[155,110]]){
+ const end=nearest(net,p)
+ const shortest=walkRoute(net,exit,end,0),shade=walkRoute(net,exit,end,3)
+ assert(shortest&&shade)
+ assert(shortest.length<=shade.length+1e-6)
+ assert(shade.lit<=shortest.lit+1e-6)
+ for(const [x,z] of shade.path)assert(!blocked(x,z))
+}
+assert.equal(nearest(net,[500,500]),-1)
+const fake=new Uint8Array(360000)
+fake[601]=fake[1202]=3
+assert.equal(walkRoute(fake,601,1202,3),null)
+fake[602]=3
+assert.equal(walkRoute(fake,601,1202,3).lit,null)
+console.log('Density bins, pedestrian connectivity, shade cost, night and blocked corners verified')
 const point=grid.find(r=>r.surface==='road')
 assert(point&&grid.some(r=>r.surface==='sidewalk'))
 for(const r of grid){
+ assert(Math.abs(fine.grid.total_kwh_m2[r.x_m+299.5+600*(r.z_m+299.5)]-r.total_kwh_m2)<1e-5)
+ assert(r.sky_view>=0&&r.sky_view<=1&&r.coverage_50m>=0&&r.coverage_50m<=1)
+ assert(r.hw_ratio===null?r.facade_gap_m===null:r.hw_ratio>0&&r.facade_gap_m>0)
+ assert(Math.abs(r.volume_m3_m2-r.mean_height_m*r.coverage_50m)<1e-6)
  assert.equal(r.grid_m,5);assert.equal(r.area_m2,25)
  assert.equal(r.x_m,((r.grid_id-1)%120)*5-297.5)
  assert.equal(r.z_m,Math.floor((r.grid_id-1)/120)*5-297.5)

@@ -11,7 +11,7 @@ export function inspectBuildings(el,camera,scene,d,enabled){
   start=enabled()&&e.button===0?[e.clientX,e.clientY]:null
  })
  el.addEventListener('click',e=>{
-  if(!enabled()||!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)return
+  if(document.querySelector('dialog[open]')||!enabled()||!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)return
   const rect=el.getBoundingClientRect()
   ray.setFromCamera({x:2*(e.clientX-rect.left)/rect.width-1,y:1-2*(e.clientY-rect.top)/rect.height},camera)
   const hit=ray.intersectObjects(scene.children.filter(m=>m.userData.buildingIds).concat(d.raw.children,d.historic.children),false)[0]
@@ -27,6 +27,23 @@ export function inspectBuildings(el,camera,scene,d,enabled){
   $('attributes').textContent=[properties.id+' · '+area,'建物高度 '+properties.height_m+' m　地面高程 '+properties.dem_m+' m',
    '東經 '+lon.toFixed(6)+'°　北緯 '+lat.toFixed(6)+'°'].join('\n')
   if(english())$('attributes').textContent=[properties.id+' · '+area,'Height '+properties.height_m+' m · DEM '+properties.dem_m+' m',lon.toFixed(6)+'° E · '+lat.toFixed(6)+'° N'].join('\n')
+  if(d.exposure){
+   const b=d.exposure.stats[index],num=x=>x==null?'—':x.toFixed(2)
+   Object.assign(properties,b,{date:$('date').value,minute:+$('hour').value})
+   const label=english()?['Roof','Exposed walls','No exposed surface']:['屋頂','外露立面','無外露面']
+   $('attributes').textContent+='\n#'+b.building+' · '+properties.date+' '+$('time').textContent
+   const cell=Math.floor(x+300)+600*Math.floor(z+300)
+   const {grid,owner}=d.exposure
+   if(Math.abs(face.normal.y)>.65&&owner[cell]===index){
+    properties.cell_sun_hours=grid.sun_hours[cell]
+    properties.cell_kwh_m2=grid.total_kwh_m2[cell]
+    $('attributes').textContent+='\n'+(english()?'Roof cell':'屋頂格心')+' · 1 m² · '+num(properties.cell_sun_hours)+' h · '+num(properties.cell_kwh_m2)+' kWh/m²'
+   }
+   for(const [i,key] of ['roof','wall'].entries()){
+    $('attributes').textContent+='\n'+label[i]+' · '+(b[key+'_m2']?
+     num(b[key+'_m2'])+' m² · '+num(b[key+'_sun_hours'])+' h · '+num(b[key+'_total_kwh_m2'])+' kWh/m² · '+num(b[key+'_irradiance_w_m2'])+' W/m²':label[2])
+   }
+  }
   const feature={type:'Feature',geometry:{type:'Point',coordinates:[properties.lon,properties.lat]},properties}
   function save(ext,text){
    const link=document.createElement('a')

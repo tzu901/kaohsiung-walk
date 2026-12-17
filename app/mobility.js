@@ -1,3 +1,4 @@
+import population from './population.js'
 import {alignedRoute} from './lanes.js'
 import {vehicleTrack,occupancy,touches,overlap} from './vehicle.js'
 import * as T from 'three'
@@ -215,14 +216,21 @@ function footprint(track,s,side){
  return p.set(p.x-side*tangent.y,p.y+side*tangent.x)
 }
 
-export function walkers(blocked,walkHeight){
+// Scenarios, not observed trajectories. D/N are aggregate classes only.
+export function signalWeight(x,z,minute){
+ const cell=population.cells[Math.floor((z+300)/100)*6+Math.floor((x+300)/100)]
+ if(!cell||cell[1]<0)return 1
+ const daylight=T.MathUtils.smoothstep(minute,360,480)*(1-T.MathUtils.smoothstep(minute,1020,1140))
+ return .75+.28*T.MathUtils.lerp(cell[2],cell[1],daylight)
+}
+export function walkers(blocked,walkHeight,spacing=22){
  const actors=[]
  const park=[[[-243,-42],[-146,-22],[-96,-15]],[[-123,-82],[-146,-22],[-138,22]],[[-80,27],[-146,-22],[-67,-66]]]
  let seed=731
  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
  for(const line of [...paths.paths,...park]){
   const track=route(line),garden=park.includes(line)
-  const n=Math.max(1,Math.ceil(track.length/22))
+  const n=Math.max(1,Math.ceil(track.length/spacing))
   for(let j=0;j<n;j++){
    const sign=random()<.5?-1:1
    const bias=(random()-.32)*(garden?2.2:1.5)
@@ -301,15 +309,30 @@ export function crosswalk(){
 }
 
 export function mobility(scene,d,blocked){
- const walkHeight=pavement(d.walk),flow=trafficFlow(),actors=walkers(blocked,walkHeight)
+ const walkHeight=pavement(d.walk),flow=trafficFlow(),pool=walkers(blocked,walkHeight,11)
  const crossing=crosswalk(),pedestrian=crossing.walker
- actors.push(pedestrian)
- const people=actors.length
+ const actors=[pedestrian]
+ // Stable staggered ranks avoid resampling the entire population on every slider tick.
+ pool.forEach((a,i)=>{a.rank=((i+1)*.61803398875%1)*2;a.home=a.pos.clone()})
+ let lastMinute=-1
+ const people=pool.length+1
  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),(people+flow.capacity)*12)
  mesh.frustumCulled=false;mesh.receiveShadow=true;scene.add(mesh)
  const q=new T.Object3D(),color=new T.Color()
  let t=0
- function update(dt,player){
+ function update(dt,player,minute=930){
+  if(lastMinute!==minute){
+   lastMinute=minute
+   const previous=new Set(actors)
+   actors.length=1
+   for(const a of pool)if(previous.has(a)&&a.rank<signalWeight(a.home.x,a.home.y,minute))actors.push(a)
+   for(const a of pool){
+    if(previous.has(a)||a.rank>=signalWeight(a.home.x,a.home.y,minute))continue
+    if(actors.some(b=>b.pos.distanceToSquared(a.pos)<1.5))continue
+    if(player&&Math.hypot(a.pos.x-player.x,a.pos.y-player.z)<1)continue
+    actors.push(a)
+   }
+  }
   t+=dt
   const lights=phase(t)
   for(const light of d.lenses){
@@ -321,7 +344,7 @@ export function mobility(scene,d,blocked){
   flow.advance(t,dt,player,pedestrian.active?pedestrian.pos:null)
   const vehicles=flow.vehicles.filter(a=>a.box)
   const active=actors.concat(vehicles)
-  mesh.userData.people=people
+  mesh.userData.people=actors.length
   mesh.userData.vehicles=vehicles.length
   mesh.userData.sumo=vehicles.filter(a=>a.profile).length
   for(const [index,a] of active.entries()){

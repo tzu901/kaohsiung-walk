@@ -29,7 +29,7 @@ export function sampleLayer(scene,camera,el,d,redraw,select,eyeHeight){
  const dots=new T.Points(geometry,material)
  dots.visible=false;dots.renderOrder=10;scene.add(dots)
  dots.onBeforeRender=renderer=>{
-  material.uniforms.scale.value=renderer.getPixelRatio()
+  material.uniforms.scale.value=renderer.getPixelRatio()*(d.route?.path?.length ? .42 : d.studyMap ? .65 : 1)
   material.uniforms.walking.value=+$('walk').classList.contains('on')
  }
  function position(){

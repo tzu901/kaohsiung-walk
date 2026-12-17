@@ -1,3 +1,5 @@
+import {exposure} from './exposure.js'
+import {network} from './walknet.js'
 import {solar} from './solar.js'
 import {locate,contains} from './location.js'
 import {terrain} from './terrain.js'
@@ -36,7 +38,10 @@ export function analyze(data,send){
   const right=Math.min(300,Math.max(...xs)),end=Math.min(300,Math.max(...zs))
   for(let z=z0;z<end;z+=step)for(let x=x0;x<right;x+=step)if(contains(rings,x,z))visit(x,z,index(x,z))
  }
- for(const [h,r] of buildings)scan(r,1,(x,z,i)=>roof[i]=Math.max(roof[i],h))
+ const owner=new Int16Array(size).fill(-1)
+ buildings.forEach(([h,r],id)=>scan(r,1,(x,z,i)=>{
+  if(h>roof[i]){roof[i]=h;owner[i]=id}
+ }))
  for(const [x,z,h,r] of trees){
   for(let a=Math.floor(x-r)+.5;a<=x+r;a++)for(let b=Math.floor(z-r)+.5;b<=z+r;b++){
    const f=1-((x-a)**2+(z-b)**2)/(r*r)
@@ -44,6 +49,36 @@ export function analyze(data,send){
    const i=index(a,b),half=.31*h*Math.sqrt(f)
    bottom[i]=Math.min(bottom[i],.69*h-half);top[i]=Math.max(top[i],.69*h+half)
   }
+ }
+ // 50 m fixed cells. Height statistics are footprint-area weighted.
+ const blocks=Array.from({length:144},()=>({n:0,sum:0,sq:0}))
+ const block=(x,z)=>Math.floor((x+300)/50)+12*Math.floor((z+300)/50)
+ for(let i=0;i<size;i++)if(roof[i]){
+  const b=blocks[block(i%600-299.5,Math.floor(i/600)-299.5)]
+  b.n++;b.sum+=roof[i];b.sq+=roof[i]**2
+ }
+ // Shortest opposed facade section over 18 orientations. Missing sides
+ // are unknown, not a zero H/W. Heights refer to local ground.
+ function form(x,z){
+  const b=blocks[block(x,z)],mean=b.n?b.sum/b.n:null
+  function hit(dx,dz){
+   for(let t=1;t<=60;t++){
+    const a=x+t*dx,c=z+t*dz
+    if(Math.max(Math.abs(a),Math.abs(c))>=300)break
+    const h=roof[index(a,c)]
+    if(h)return [t-.5,h]
+   }
+  }
+  let width=null,ratio=null
+  for(let j=0;j<18;j++){
+   const a=j*Math.PI/18,dx=Math.cos(a),dz=Math.sin(a)
+   const left=hit(dx,dz),right=hit(-dx,-dz)
+   if(!left||!right)continue
+   const w=left[0]+right[0]
+   if(width==null||w<width){width=w;ratio=(left[1]+right[1])/(2*w)}
+  }
+  return {hw_ratio:ratio,facade_gap_m:width,coverage_50m:b.n/2500,mean_height_m:mean,
+   height_sd_m:b.n?Math.sqrt(Math.max(0,b.sq/b.n-mean**2)):null,volume_m3_m2:b.sum/2500}
  }
  const sun=sunshine(date,minute,center)
  const day=rays(date,center)
@@ -78,13 +113,31 @@ export function analyze(data,send){
   for(const r of day)accumulate(daily,r,shaded(x,z,height,r),svf)
   const shade=shaded(x,z,height,sun)
   const col=Math.floor((x+300)/step),row=Math.floor((z+300)/step)
-  rows.push({surface,grid_id:row*(600/step)+col+1,grid_m:step,area_m2:step*step,x_m:x,z_m:z,
+  rows.push({...form(x,z),surface,grid_id:row*(600/step)+col+1,grid_m:step,area_m2:step*step,x_m:x,z_m:z,
    lon,lat,town:village?.town??'',village:village?.name??'',village_code:village?.code??'',date,minute,shade,
    sun_hours:daily.sun_hours,sky_view:svf,direct_kwh_m2:daily.direct_kwh_m2,diffuse_kwh_m2:daily.diffuse_kwh_m2,
    total_kwh_m2:daily.total_kwh_m2,irradiance_w_m2:(shade?0:sun.direct)+svf*sun.diffuse,edge_m:300-Math.max(Math.abs(x),Math.abs(z))})
  })
  rows.sort((a,b)=>a.grid_id-b.grid_id)
- send({rows,sun,daylight:day.length*.25})
+ const surfaces=new Uint8Array(size)
+ for(const r of [...walk,...roads])scan(r,1,(x,z,i)=>{if(!roof[i])surfaces[i]=1})
+ const net=network({...data,trees:data.trunks||trees},scan,roof,(x,z,i)=>shaded(x,z,ground[i]+1.5,sun))
+ const fine=exposure({ground,roof,owner,bottom,top,count:buildings.length,sky,day,sun})
+ // At the original 5 m probes retain the detailed ray-traced time
+ // series totals, including the same crown and horizon treatment.
+ for(const r of rows){
+  const i=index(r.x_m,r.z_m)
+  for(const key of Object.keys(fine.grid))fine.grid[key][i]=r[key]
+ }
+ fine.grid.hw_ratio=new Float32Array(size).fill(NaN)
+ for(let i=0;i<size;i++)if(surfaces[i]){
+  fine.grid.hw_ratio[i]=form(i%600-299.5,Math.floor(i/600)-299.5).hw_ratio??NaN
+ }
+ fine.blocks=blocks.map(({n,sum,sq})=>({
+  coverage_50m:n/2500,mean_height_m:n?sum/n:null,
+  height_sd_m:n?Math.sqrt(Math.max(0,sq/n-(sum/n)**2)):null,volume_m3_m2:sum/2500
+ }))
+ send({rows,sun,net,surfaces,fine,daylight:day.length*.25})
  let annual
  return id=>{
   const point=rows.find(r=>r.grid_id===id)

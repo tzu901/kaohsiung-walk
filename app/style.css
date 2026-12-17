@@ -98,8 +98,8 @@ nav svg,.places svg{width:20px;height:20px}
 #notice{overflow-wrap:anywhere}
 #research{width:min(850px,94vw);max-width:none;max-height:90dvh;padding:18px clamp(14px,3vw,26px);background:#fbfdfb;font-variant-numeric:tabular-nums}
 @media(max-width:760px){
- .sample-head:after{content:"滑動表格查看更多欄位 →";font-size:12px;width:100%;color:#44645e}
- html[lang=en] .sample-head:after{content:"Swipe for more columns →"}
+ .sample-head:not(.buildings):after{content:"滑動表格查看更多欄位 →";font-size:12px;width:100%;color:#44645e}
+ html[lang=en] .sample-head:not(.buildings):after{content:"Swipe for more columns →"}
 }
 #research h2{margin:0 0 10px;font-size:20px}
 #research .row,.sample-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -128,7 +128,7 @@ nav svg,.places svg{width:20px;height:20px}
 section.panel .ticks:last-child{margin-top:-23px;align-items:center;pointer-events:none;height:23px}
 section.panel .ticks:last-child span:nth-child(2){visibility:hidden}
 #metrics{bottom:8px;margin:0}
-#sampleHint{position:fixed;left:24px;top:163px;z-index:2;padding:9px 14px;pointer-events:none;font-size:13px}
+#lab{position:fixed;left:24px;top:163px;z-index:3;padding:12px;font-size:13px;width:282px;max-height:calc(100dvh - 330px);overflow:auto}
 #samples.on{background:#155b51;color:white}
 #sampleDetail{width:min(540px,94vw);max-width:none;max-height:92dvh;padding:18px 22px;font-variant-numeric:tabular-nums;background:#fbfefc}
 #sampleDetail h2{font-size:18px;margin:4px 0}
@@ -153,20 +153,20 @@ section.panel .ticks:last-child span:nth-child(2){visibility:hidden}
  section.panel{width:360px;bottom:84px}
  #metrics{bottom:226px}
  .places.panel{top:148px}
- #sampleHint{top:210px}
+ #lab{top:210px;max-height:calc(100dvh - 370px)}
  #survey{top:210px}
 }
 @media(max-width:850px),(max-height:590px){
  #solar{left:5px;top:auto;bottom:max(16px,env(safe-area-inset-bottom));width:42px;height:44px}
  section.panel.open{top:auto;bottom:calc(140px + env(safe-area-inset-bottom));left:8px;transform:none;width:min(410px,100vw - 16px)}
  body:has(section.open) :is(#metrics,#landControls){display:none!important}
- #sampleHint{left:10px;top:130px;max-width:45vw;font-size:12px;padding:8px}
+ #lab{left:10px;top:130px;max-width:calc(100vw - 20px);font-size:12px;padding:8px}
  #sampleDetail{padding:12px}
  #sampleNumbers{font-size:12px}
  #metrics{bottom:78px}
  #overview,#samples{flex-shrink:0}
 }
-@media(max-height:590px){#sampleHint{top:76px;left:70px}}
+@media(max-height:590px){#lab{top:125px;left:10px;max-height:calc(100dvh - 215px)}}
 
 dialog#walking{position:fixed;inset:0;margin:auto;width:min(360px,94vw);max-height:90dvh;overflow:auto;padding:20px}
 #closeSettings,#closeMap{float:right;font-size:23px}
@@ -263,3 +263,47 @@ aside.panel{padding:0;border:none;box-shadow:none;background:transparent;backdro
  #largeMap{grid-column:1;grid-row:1/6;margin:0}
  #atlas .atlasBar{flex-wrap:wrap}
 }
+
+#lab .row>*{min-width:0}
+#lab select,#itinerary select{flex:1;font:inherit;min-width:0;background:#e4eee9;border-radius:10px;padding:8px}
+#lab button,#planner button{padding:0 11px;height:38px}
+#planTrip,#follow,#itinerary .on{background:#15594f;color:white}
+#lab{line-height:1.55}
+#sampleHint,#method,#scaleKey,#guidance{margin-top:7px}
+#method,#scaleKey{font-size:12px;color:#436259}
+#method summary{cursor:pointer}
+#scaleKey{display:flex;align-items:center;gap:5px 9px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+#scaleKey .ramp{height:9px;border-radius:8px;flex:1}
+#scaleKey span:before{display:inline-block;content:"";width:11px;height:11px;margin-right:4px;background:var(--ink);border-radius:3px}
+#planner{padding:16px;width:min(900px,96vw);max-width:96vw;max-height:94dvh;overflow:auto;font-size:14px}
+#planner>.row{margin-bottom:10px;font-size:18px}
+#endPlan{margin-left:auto;font-size:24px}
+.planLayout{display:grid;grid-template-columns:minmax(0,1fr) 265px;gap:18px}
+#planMap{width:100%;max-height:calc(94dvh - 90px);aspect-ratio:1;max-width:calc(94dvh - 90px);border-radius:12px;cursor:crosshair;justify-self:center}
+#itinerary{min-width:0}
+#itinerary .row{margin-top:8px}
+#planHint,#planNote,#planTime{font-size:13px;color:#45635d}
+#options button{display:block;text-align:left;width:100%;height:auto;border:1px solid #cfdfd8;border-left:6px solid var(--ink);padding:9px;margin:8px 0}
+#options button[aria-pressed=true]{background:#e1f2ec;border-color:var(--ink)}
+#options span{display:block;font-size:12px;font-weight:400}
+#follow{width:100%}
+@media(max-width:680px){
+ .planLayout{grid-template-columns:1fr;gap:10px}
+ #planner{padding:12px}
+ #options{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ #options button{font-size:12px;padding:5px}
+ #planner>.row{margin-bottom:6px}
+ #planHint,#planNote{margin:6px 0}
+}
+@media(max-height:525px){#lab{top:110px;max-height:calc(100dvh - 195px)}}
+
+#guidance button{height:30px;background:#e1efe8;font-size:12px}
+#planTrip{white-space:nowrap}
+@media(max-width:490px){
+ body:has(#lab:not([hidden])) #map{width:clamp(84px,26vw,112px)}
+ #lab{top:76px;width:calc(100vw - clamp(84px,26vw,112px) - 30px);max-height:calc(100dvh - 300px)}
+ #lab button{padding:0 6px;font-size:12px}
+ #lab select{padding:5px}
+}
+@media(max-height:525px){#lab{max-height:calc(100dvh - 195px)}}
+#buildingSummary{white-space:pre-line;font-size:13px;margin-bottom:8px}

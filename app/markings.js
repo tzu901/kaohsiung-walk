@@ -1,3 +1,4 @@
+import {wufuCrossing} from './surface.js'
 import {roads,dividers,centres} from './lanes.js'
 // Local x=east, z=south. Control points traced from the April 2025 ortho.
 export function markings(c,polygon){
@@ -50,7 +51,7 @@ export function markings(c,polygon){
  crossing(-33,157,-28,181)
  crossing(-78,173,-70,204)
  crossing(-62,207,-38,199)
- crossing(55,130,64,153)
+ crossing(...wufuCrossing)
  crossing(-178,223,-169,249)
  crossing(-23,-242,4,-239)
  crossing(172,96,180,117)

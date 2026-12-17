@@ -1,3 +1,4 @@
+import {layers,densityLabel} from './layers.js'
 import {sampleLayer,plotSeries} from './samples.js'
 import {today} from './solar.js'
 import {english} from './language.js'
@@ -92,10 +93,29 @@ export function downloadRows(rows,type,name,geometry=r=>({type:'Point',coordinat
  link.href=URL.createObjectURL(blob);link.download=name+'.'+type;link.click()
  setTimeout(()=>URL.revokeObjectURL(link.href),15000)
 }
-export function research(d,scene,camera,el,pause,redraw,eyeHeight){
+// Keep the full 360,000-cell export out of the UI's object graph.
+async function saveFine(fine,name){
+ const chunks=['\uFEFFx_m,z_m,building,sun_hours,total_kwh_m2,irradiance_w_m2,sky_view\r\n']
+ const g=fine.grid
+ for(let z=0;z<600;z++){
+  let row=''
+  for(let x=0;x<600;x++){
+   const i=z*600+x
+   row+=[x-299.5,z-299.5,fine.owner[i]+1,g.sun_hours[i],g.total_kwh_m2[i].toFixed(4),g.irradiance_w_m2[i].toFixed(2),g.sky_view[i].toFixed(4)].join(',')+'\r\n'
+  }
+  chunks.push(row)
+  if(z%30===0)await new Promise(resolve=>setTimeout(resolve,0))
+ }
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob(chunks,{type:'text/csv'}));a.download=name+'.csv';a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),15000)
+}
+export function research(d,scene,camera,el,pause,redraw,eyeHeight,navigation){
  const $=id=>document.getElementById(id),en=english()
  const panel=$('research'),detail=$('sampleDetail'),hint=$('sampleHint')
  let job,active=false,selected,series,timer
+ const lab=layers(d,scene,redraw,navigation)
+ if(en)$('removeLine').textContent='Clear route'
  const layer=sampleLayer(scene,camera,el,d,redraw,select,eyeHeight)
  function select(r){
   if(!job)return
@@ -106,6 +126,11 @@ export function research(d,scene,camera,el,pause,redraw,eyeHeight){
   $('sampleNumbers').textContent=r.date+' '+time+' UTC+8 · '+(r.shade==null?(en?'Night':'夜間'):r.shade?(en?'Shade':'遮蔭'):(en?'Sun':'直射'))+
    ' · '+r.irradiance_w_m2.toFixed(1)+' W/m²\n'+(en?'Daily energy ':'當日總輻射量 ')+r.total_kwh_m2.toFixed(3)+' kWh/m² · '+(en?'Sun ':'日照 ')+r.sun_hours.toFixed(2)+' h'+
    '\n'+(en?'Direct ':'直射 ')+r.direct_kwh_m2.toFixed(3)+(en?' · Diffuse ':' · 散射 ')+r.diffuse_kwh_m2.toFixed(3)+' kWh/m²'
+  const num=v=>v==null?'—':v.toFixed(2)
+  $('sampleNumbers').textContent+='\nSVF '+num(r.sky_view)+' · H/W '+num(r.hw_ratio)+(en?' · Gap ':' · 立面間距 ')+num(r.facade_gap_m)+' m'+
+   (en?'\n50 m cover ':'\n50 m 建築覆蓋率 ')+num(r.coverage_50m*100)+'%'+(en?' · Mean height ':' · 均高 ')+num(r.mean_height_m)+' m'
+  const density=densityLabel(r.x_m,r.z_m)
+  if(density)$('sampleNumbers').textContent+='\n'+density
   $('modelNote').textContent=en?'Clear-sky horizontal estimates at 1.5 m, 15-minute steps. Haurwitz + Erbs, isotropic diffuse sky. No clouds, reflections or off-site shadows.':'晴空水平面估算，非實測。高度 1.5 m，間隔 15 分鐘。採 Haurwitz、Erbs 與均勻天空散射模型，未計雲量、反射或場景外遮擋。表中輻射量單位為 kWh/m²。'
   $('plotLabel').textContent=en?'Calculating…':'計算中…'
   for(const id of ['plot','seriesKey','seriesTable'])$(id).replaceChildren()
@@ -118,17 +143,17 @@ export function research(d,scene,camera,el,pause,redraw,eyeHeight){
  $('finish').onclick=()=>panel.close()
  $('overview').onclick=()=>panel.showModal()
  function clear(){
-  clearTimeout(timer);job?.terminate();job=null;layer.hide()
+  clearTimeout(timer);job?.terminate();job=null;layer.hide();lab.clear()
   $('exports').hidden=true;$('overview').disabled=true
  }
  function stop(){
   if(!active)return
-  active=false;clear();hint.hidden=$('overview').hidden=true
+  active=false;clear();$("lab").hidden=true;hint.hidden=$('overview').hidden=true
   $('samples').classList.remove('on');$('samples').setAttribute('aria-pressed','false')
  }
  $('samples').onclick=()=>{
   if(active)return stop()
-  pause();active=true
+  pause();active=true;$("lab").hidden=false
   $('samples').classList.add('on');$('samples').setAttribute('aria-pressed','true')
   $('overview').hidden=hint.hidden=false
   calculate()
@@ -161,8 +186,24 @@ export function research(d,scene,camera,el,pause,redraw,eyeHeight){
     hint.textContent=$('summary').textContent=english()?'No eligible samples':'沒有符合條件的採樣點'
     return
    }
-   layer.set(rows)
-   hint.textContent=rows.length+(en?' samples · Tap a dot':' 個採樣點 · 點選圓點')
+   layer.set(rows);lab.set(data)
+   const {stats}=data.fine
+   const exposed=stats.filter(b=>b.roof_m2>0)
+   const area=exposed.reduce((s,b)=>s+b.roof_m2,0)
+   const mean=exposed.reduce((s,b)=>s+b.roof_m2*b.roof_total_kwh_m2,0)/area
+   const wallArea=stats.reduce((s,b)=>s+b.wall_m2,0)
+   const wallMean=stats.reduce((s,b)=>s+b.wall_m2*b.wall_total_kwh_m2,0)/wallArea
+   $('buildingSummary').textContent=(en?'Exposed roofs ':'外露屋頂 ')+exposed.length+' / '+stats.length+
+    ' · '+area.toLocaleString()+' m² · '+(en?'Mean ':'平均 ')+mean.toFixed(2)+' kWh/m²'+
+    '\n'+(en?'Exposed walls ':'外露立面 ')+Math.round(wallArea).toLocaleString()+' m² · '+(en?'Mean ':'平均 ')+wallMean.toFixed(2)+' kWh/m²'
+   $('saveBuildings').onclick=()=>downloadRows(stats.map(b=>({date,minute,...b})),'csv','buildings-'+date+'-'+minute)
+   $('saveFine').onclick=()=>saveFine(data.fine,'surface-1m-'+date+'-'+minute)
+   if(en){
+    $('buildingLabel').textContent='Buildings & terrain'
+    $('saveBuildings').textContent='Buildings CSV'
+    $('saveFine').textContent='Ground & roofs 1 m CSV'
+   }
+   hint.textContent=rows.length+(en?' points · Tap a dot or building':' 點 · 點選圓點或建物')
    showSamples(rows,'surface-5m-'+date+'-'+minute,select)
    const avg=key=>rows.reduce((sum,r)=>sum+r[key],0)/rows.length
    const shade=sun.y>0?(avg('shade')*100).toFixed(1)+'%':'日落後或日出前'
@@ -177,7 +218,7 @@ export function research(d,scene,camera,el,pause,redraw,eyeHeight){
    for(const ext of ['csv','geojson'])$('save'+ext).onclick=()=>downloadRows(rows,ext,'surface-5m-'+date+'-'+minute)
   }
   job.postMessage({date,minute,center:d.center,trees:$('trees').checked?d.trees:[],walk:d.walk,roads:d.roads,
-   buildings:d.buildings,heights:d.terrain.data,ids:d.ids})
+   obstacles:d.obstacles,water:d.water,trunks:d.trees,buildings:d.buildings,heights:d.terrain.data,ids:d.ids})
  }
  return {get active(){return active}}
 }

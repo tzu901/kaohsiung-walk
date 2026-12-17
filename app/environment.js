@@ -68,36 +68,26 @@ export function environment(scene,d){
   const x=-34.6-z*.109+side*11.65-(side===1&&z>=97&&z<=125?3.5:0)
   lamps.push([x,7.32,z])
  }
- for(const f of d.fronts.filter(f=>f.name)){
+ for(const f of d.shopLights){
   const [x,z]=f.a,[u,v]=f.b,len=Math.hypot(x-u,z-v)||1
   lamps.push([(x+u)/2-(v-z)/len,2.8,(z+v)/2+(u-x)/len])
  }
  const bulbs=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({color:0xffe3aa}),lamps.length)
  lamps.forEach(([x,y,z],i)=>{q.scale.set(.72,.13,.39);q.rotation.y=0;q.position.set(x,y+d.terrain.grade(x,z),z);q.updateMatrix();bulbs.setMatrixAt(i,q.matrix)})
  scene.add(bulbs)
- const lights=Array.from({length:4},()=>{const light=new T.PointLight(0xffd698,0,19,1.65);scene.add(light);return light})
- const illuminate=streetLighting(d,lamps)
- const view=new T.Frustum(),projection=new T.Matrix4()
- const fixtures=lamps.map(([x,y,z])=>({
-  sphere:new T.Sphere(new T.Vector3(x,y+d.terrain.grade(x,z)-.2,z),6),
-  intensity:y>4?135:44
- }))
- return (camera,night,time,trees,buildings,animated)=>{
+ const lights=new T.Group(),illuminate=streetLighting(d,lamps)
+ for(const [x,y,z] of lamps){
+  const light=new T.PointLight(0xffd698,y>4?135:44,19,1.65)
+  light.position.set(x,y+d.terrain.grade(x,z)-.2,z)
+  lights.add(light)
+ }
+ scene.add(lights)
+ return (camera,night,time,trees,animated)=>{
   leaves(camera,time,trees&&animated)
   const p=camera.position
   clock.value=time
-  bulbs.visible=night&&buildings
-  illuminate(bulbs.visible)
-  if(bulbs.visible){
-   camera.updateMatrixWorld()
-   view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-   for(const f of fixtures)f.score=p.distanceToSquared(f.sphere.center)+(view.intersectsSphere(f.sphere)?0:1e6)
-   fixtures.sort((a,b)=>a.score-b.score)
-  }
-  lights.forEach((light,i)=>{
-   light.position.copy(fixtures[i].sphere.center)
-   light.intensity=bulbs.visible?fixtures[i].intensity:0
-  })
+  bulbs.visible=lights.visible=night
+  illuminate(night)
   for(const t of d.foliage)t.visible=trees&&t.boundingSphere.distanceToPoint(p)<475
   for(const [tree,far] of groups){
    const distance=tree.boundingSphere.distanceToPoint(p)

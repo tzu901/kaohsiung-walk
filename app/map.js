@@ -12,7 +12,7 @@ const categories=[
  [/園道/,'園道','Parkway','#badb85'],
  [/.*/,'未標示','Unclassified','#e7e7df']
 ]
-function background(d,land){
+export function background(d,land){
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=1200
  const ctx=canvas.getContext('2d')
@@ -69,6 +69,15 @@ export function createMaps(d,teleport,releaseMouse){
   c.strokeStyle='#fff';c.lineWidth=4;c.fillStyle='#07594f'
   c.beginPath();c.moveTo(0,-21);c.lineTo(13,14);c.lineTo(0,9);c.lineTo(-13,14);c.closePath();c.fill();c.stroke()
  }
+ let version
+ function trace(ctx,pixel,width){
+  if(!d.route)return
+  ctx.save();ctx.beginPath()
+  for(const p of d.route.path)ctx.lineTo(...pixel(...p))
+  ctx.strokeStyle='white';ctx.lineWidth=width+3;ctx.stroke()
+  ctx.strokeStyle=d.route.color;ctx.lineWidth=width;ctx.stroke()
+  ctx.restore()
+ }
  function draw(){
   const c=mini.getContext('2d'),base=bases[+land]
   c.clearRect(0,0,440,440);c.save();c.translate(220,220)
@@ -82,6 +91,10 @@ export function createMaps(d,teleport,releaseMouse){
    for(const v of [-94,-122])c.fillRect(-8,v,4,1.2)
    c.restore()
   }else c.drawImage(base,-600-x*2,-600-z*2)
+  if(d.studyMap&&!land&&!inside){
+   c.save();c.globalAlpha=.63;c.drawImage(d.studyMap,-600-x*2,-600-z*2,1200,1200);c.restore()
+  }
+  if(!inside)trace(c,(u,v)=>[(u-x)*2,(v-z)*2],5)
   c.restore()
   c.strokeStyle='#282b25';c.lineWidth=9;c.stroke()
   c.fillStyle='#282b25';c.textAlign='center';c.textBaseline='middle';c.font='bold 29px Georgia'
@@ -100,6 +113,12 @@ export function createMaps(d,teleport,releaseMouse){
    const side=1200/zoom
    ctx.drawImage(base,600+cx*2-side/2,600+cz*2-side/2,side,side,0,0,1200,1200)
    const pixel=(u,v)=>[600+(u-cx)*2*zoom,600+(v-cz)*2*zoom]
+   if(d.studyMap&&!land){
+    ctx.save();ctx.globalAlpha=.63
+    ctx.drawImage(d.studyMap,300+cx-side/4,300+cz-side/4,side/2,side/2,0,0,1200,1200)
+    ctx.restore()
+   }
+   trace(ctx,pixel,7)
    ctx.save();ctx.translate(...pixel(x,z));marker(ctx);ctx.restore()
    if(target){
     ctx.save();ctx.translate(...pixel(...target))
@@ -207,7 +226,8 @@ export function createMaps(d,teleport,releaseMouse){
  refresh()
  return {update(point,dir,underground){
   const heading=Math.atan2(dir.x,-dir.z)
-  if(x===point.x&&z===point.z&&angle===heading&&inside===underground)return
+  if(version===d.routeVersion&&x===point.x&&z===point.z&&angle===heading&&inside===underground)return
+  version=d.routeVersion
   x=point.x;z=point.z;angle=heading;inside=underground
   const {lon,lat,village}=locate(x,z)||{}
   $('where').textContent=village?village.town+' · '+village.name:(en?'Outside coverage':'無村里資料')
