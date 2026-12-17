@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
-import {preparePilot} from './app/pilot.js'
-import {grate} from './app/road.js'
-import {makeCollision} from './app/motion.js'
-import {vehicles} from './app/street.js'
-import {park} from './app/park.js'
+import {preparePilot} from '../app/pilot.js'
+import {grate} from '../app/road.js'
+import {makeCollision} from '../app/motion.js'
+import {vehicles} from '../app/street.js'
+import {park} from '../app/park.js'
 const read=file=>JSON.parse(readFileSync('app/public/'+file+'.json'))
-import {upperStoreys,soffit} from './app/frontage.js'
+import {upperStoreys,soffit} from '../app/frontage.js'
 const {buildings,offsets}=read('lod1')
 const pack=readFileSync('app/public/lod1.bin')
 assert.deepEqual(buildings.map(s=>s.id),read('scene').ids)
@@ -25,7 +25,7 @@ d.station=d.buildings[0]
 vehicles({add(){}},()=>{},d);park(()=>{},d)
 // Exercise actual ground plans and support columns without a browser or WebGL.
 const T=await import('three')
-const {landmarks}=await import('./app/landmarks.js')
+const {landmarks}=await import('../app/landmarks.js')
 const loadAsync=T.TextureLoader.prototype.loadAsync
 T.TextureLoader.prototype.loadAsync=async ()=>new T.Texture()
 const context=(width,height)=>new Proxy({canvas:{width,height},createRadialGradient:()=>({addColorStop(){}})},{get:(obj,key)=>obj[key]??(()=>{})})
@@ -56,13 +56,13 @@ for(const [key,box] of actual){
 assert.equal(comparison.length,7)
 mkdirSync('output',{recursive:true})
 writeFileSync('output/facade-audit.json',JSON.stringify(comparison,null,2))
-const {urban}=await import('./app/urban.js')
+const {urban}=await import('../app/urban.js')
 urban(new T.Scene(),d,()=>{})
 writeFileSync('output/obstacles.json',JSON.stringify(d.obstacles))
 const blocked=makeCollision(d)
-const {alleyPoint}=await import('./app/alley.js')
+const {alleyPoint}=await import('../app/alley.js')
 for(let v=-4;v<24;v+=.2)assert(!blocked(...alleyPoint(0,v)),'alley blocked '+v)
-const {terrain}=await import('./app/terrain.js')
+const {terrain}=await import('../app/terrain.js')
 const heights=terrain(read('terrain'),d.ids)
 assert.equal(heights.grade(-31.07,111.1),0)
 assert.equal(heights.grade(-34,124),0)
@@ -110,12 +110,12 @@ for(const [x,,z,w,,l,,angle] of parts){
  assert(Math.abs(u)+w/2<=.240001&&Math.abs(v)+l/2<=.440001)
 }
 globalThis.matchMedia=()=>({matches:false})
-const {step}=await import('./app/walking.js')
+const {step}=await import('../app/walking.js')
 const person={x:0,z:1}
 for(let i=0;i<30;i++)step(person,0,1,0,.06,10*1.65,(x,z)=>Math.abs(z)<.19)
 assert(person.z>=.19&&person.z<.38)
 assert(Math.abs(step(person,0,1,1,.05,7,()=>false)-.35)<1e-6)
-const {verticalMotion,exit2,b1,stationCoords}=await import('./app/elevation.js')
+const {verticalMotion,exit2,b1,stationCoords}=await import('../app/elevation.js')
 const walker={x:-34,z:138},motion=verticalMotion(walker)
 const walk=f=>{
  step(walker,exit2.angle,f,0,1/60,7,(x,z)=>blocked(x,z,motion.inside))

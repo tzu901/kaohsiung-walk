@@ -1,7 +1,7 @@
 """Build an editable, metre-scale companion scene in a fresh bpy process."""
 from pathlib import Path
 import sys,json,math
-root=Path(__file__).resolve().parent
+root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'.blender-python'))
 import os
 os.environ['BLENDER_USER_RESOURCES']=str(root/'.blender-python'/'profile')

@@ -2,8 +2,8 @@
 import {chromium} from 'playwright'
 import {preview} from 'vite'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
-import {route} from './app/mobility.js'
-import {locate} from './app/location.js'
+import {route} from '../app/mobility.js'
+import {locate} from '../app/location.js'
 const {lanes}=JSON.parse(readFileSync('app/paths.json'))
 const path=route(lanes[0]),spacing=Number(process.argv[2]||100)
 if(!(spacing>=5&&spacing<=path.length))throw Error('Choose a spacing between 5 m and the length of Zhongshan Road')

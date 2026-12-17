@@ -2,8 +2,8 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises'
 import {dirname} from 'node:path'
 import {createHash} from 'node:crypto'
 
-const files=JSON.parse(await readFile('web-assets.json','utf8'))
-const data=JSON.parse(await readFile('web-config.json','utf8'))
+const files=JSON.parse(await readFile('config/web-assets.json','utf8'))
+const data=JSON.parse(await readFile('config/web-config.json','utf8'))
 const digest=b=>createHash('sha256').update(b).digest('hex')
 async function restore(path,sha,load){
  let bytes

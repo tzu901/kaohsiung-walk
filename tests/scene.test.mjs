@@ -1,5 +1,5 @@
-import {columns} from './app/arcade.js'
-import {makeCollision} from './app/motion.js'
+import {columns} from '../app/arcade.js'
+import {makeCollision} from '../app/motion.js'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const d=JSON.parse(readFileSync('app/public/scene.json'))
@@ -25,8 +25,8 @@ for(let n=0;n<50;n++)if(!wall(x+.30,5))x+=.30
 assert(x<0&&x>-.7)
 console.log('Passed starting points, tree trunks, building corners, edge and wall approach')
 
-import {locate,level,contains} from './app/location.js'
-import {worldCoords} from './app/elevation.js'
+import {locate,level,contains} from '../app/location.js'
+import {worldCoords} from '../app/elevation.js'
 const center=locate(0,0)
 assert.deepEqual([center.lon,center.lat],d.center)
 for(const [x,z,name] of [[-35,21,'玉衡里'],[-68,90,'長生里'],[31.3,168.9,'振成里']]){
@@ -51,9 +51,9 @@ assert(blocked(300,0,true))
 assert.equal(new Set(d.ids).size,d.ids.length)
 console.log('Verified 10 villages across 14,161 samples, WGS84 origin, floor labels and bounds')
 
-import {pavement} from './app/surface.js'
-import {terrain} from './app/terrain.js'
-import {floorHeight} from './app/elevation.js'
+import {pavement} from '../app/surface.js'
+import {terrain} from '../app/terrain.js'
+import {floorHeight} from '../app/elevation.js'
 const {grade}=terrain(JSON.parse(readFileSync('app/public/terrain.json')),d.ids)
 const paving=pavement(d.walk)
 let checks=0,maxStep=0
@@ -75,9 +75,9 @@ for(let v=-12;v<15;v+=.1){
 }
 console.log('Sidewalk samples',checks,'max vertical change per 10cm',maxStep)
 
-import {solar} from './app/solar.js'
-import {phase,route,trafficFlow,walkers,walkStep,crosswalk} from './app/mobility.js'
-import {capsuleOverlap} from './app/motion.js'
+import {solar} from '../app/solar.js'
+import {phase,route,trafficFlow,walkers,walkStep,crosswalk} from '../app/mobility.js'
+import {capsuleOverlap} from '../app/motion.js'
 for(const [minute,east] of [[480,true],[960,false]]){
  const sun=solar('2026-03-20',minute,d.center)
  assert.equal(sun.x>0,east)
@@ -95,7 +95,7 @@ assert(capsuleOverlap(1,0,0,1.8,.32,bench))
 assert(!capsuleOverlap(1,0,.6,1.8,.32,bench))
 console.log('Solar directions, equinox altitude, signals, segment length and capsule verified')
 
-import {analyze,sunshine} from './app/analysis.worker.js'
+import {analyze,sunshine} from '../app/analysis.worker.js'
 for(const [x,z] of d.trees)assert(!d.roads.some(r=>contains(r,x,z)))
 assert(!d.buildings.some(([,rings])=>contains(rings,29.5,165.85)))
 assert(d.walk.some(r=>contains(r,29.5,165.85)))
@@ -197,8 +197,8 @@ assert.equal(trips.vehicles.length,0)
 trips.advance(301,.1)
 assert(trips.vehicles.length&&trips.vehicles.every(c=>edge(c.box)))
 
-import {vehicleTrack,touches,overlap,occupancy} from './app/vehicle.js'
-import {fallingLeaves} from './app/falling.js'
+import {vehicleTrack,touches,overlap,occupancy} from '../app/vehicle.js'
+import {fallingLeaves} from '../app/falling.js'
 import * as THREE from 'three'
 const corner=vehicleTrack(route([[0,0],[10,0],[10,10]]))
 const sedan=corner.pose(10,'car'),bike=corner.pose(10,'scooter')

@@ -9,7 +9,7 @@ import {createHash} from 'node:crypto'
 mkdirSync('output',{recursive:true})
 const dir=mkdtempSync('output/kaohsiung-walk-')
 const web=mkdtempSync(join(tmpdir(),'walk-web-'))
-execFileSync(process.env.PYTHON||'python',['release_assets.py',web],{stdio:'inherit'})
+execFileSync(process.env.PYTHON||'python',['scripts/release_assets.py',web],{stdio:'inherit'})
 // Encode the same reduced-precision display geometry for both loaders.
 const model=JSON.parse(readFileSync(web+'/lod1.json'))
 const streams=[]

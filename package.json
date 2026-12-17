@@ -10,14 +10,14 @@
     "vite": "^7.3.8"
   },
   "scripts": {
-    "restore:web": "node restore-web.mjs",
-    "compress": "node compress.mjs",
+    "restore:web": "node scripts/restore-web.mjs",
+    "compress": "node scripts/compress.mjs",
     "dev": "vite app --host 127.0.0.1",
     "build": "vite build app",
-    "package:vercel": "npm run build && node package-vercel.mjs",
+    "package:vercel": "npm run build && node scripts/package-vercel.mjs",
     "preview": "vite preview app --host 127.0.0.1",
-    "test:browser": "node browser.test.mjs",
-    "test": "node test.mjs && node pilot.test.mjs"
+    "test:browser": "node tests/browser.test.mjs",
+    "test": "node tests/scene.test.mjs && node tests/pilot.test.mjs"
   },
   "type": "module",
   "devDependencies": {

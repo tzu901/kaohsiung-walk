@@ -12,9 +12,9 @@
 
 ## 驗收依據
 
-- [場景檢查](output/scene-audit.json)、[路面與建物交界](output/interfaces.geojson)、[重建立面比較](output/facade-audit.json)。
-- [GPU 紀錄](output/gpu.json)、[測試程式](browser.test.mjs)、[行走與座標測試](test.mjs)、[建物與捷運測試](pilot.test.mjs)。
-- [分析輸出](output/analysis)、[人行道日照](output/sidewalk.csv)、[合成街景](output/streets)。
+- 場景檢查（`output/scene-audit.json`）、路面與建物交界（`output/interfaces.geojson`）、重建立面比較（`output/facade-audit.json`）。
+- GPU 紀錄（`output/gpu.json`）、[測試程式](../tests/browser.test.mjs)、[行走與座標測試](../tests/scene.test.mjs)、[建物與捷運測試](../tests/pilot.test.mjs)。
+- 分析輸出（`output/analysis`）、人行道日照（`output/sidewalk.csv`）、合成街景（`output/streets`）。
 - 已完成本機建置與靜態組裝驗證，並未發布至正式站。
 
 ## 01　UI / UX
