@@ -1,0 +1,27 @@
+{
+  "dependencies": {
+    "@playwright/cli": "^0.1.26",
+    "gsap": "^3.15.1",
+    "html2canvas": "^1.4.1",
+    "playwright": "^1.66.0",
+    "suncalc": "^1.9.0",
+    "three": "^0.187.0",
+    "threejs-tree-gen": "https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.15.0/threejs-tree-gen-2.15.0.tgz",
+    "vite": "^7.3.8"
+  },
+  "scripts": {
+    "restore:web": "node restore-web.mjs",
+    "compress": "node compress.mjs",
+    "dev": "vite app --host 127.0.0.1",
+    "build": "vite build app",
+    "package:vercel": "npm run build && node package-vercel.mjs",
+    "preview": "vite preview app --host 127.0.0.1",
+    "test:browser": "node browser.test.mjs",
+    "test": "node test.mjs && node pilot.test.mjs"
+  },
+  "type": "module",
+  "devDependencies": {
+    "basisu": "^1.16.3",
+    "meshoptimizer": "^1.3.0"
+  }
+}
