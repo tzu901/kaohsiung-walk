@@ -67,7 +67,7 @@ Dijkstra 比較距離與「距離＋3 × 直曬路長」兩種成本。選定時
 - `python scripts/detect_facades.py --building 191 --limit 3` 使用本機 PyTorch、Transformers 和 output/models 下的 grounding-dino-tiny、sam-vit-base，模型目錄可由 --models 更改。僅輸出候選表面，未載入正式場景。
 - `node scripts/capture.mjs 120` 於建置後每 120 m 擷取中山一路模擬街景。若碰撞檢查不通過則跳過。
 - `python scripts/aoi.py --center 120.3025 22.6245 --size 300 --height 12` 於 output 匯出獨立街區 OBJ，使用 E_BUILD、E_ROADA、E_WATERA，預設不替換試驗區。
-- `npm.cmd run package:vercel` 只準備本機部署包。組裝完成後可用 `node tests/browser.test.mjs output/實際目錄名` 驗證。可用 VITE_ASSET_BASE 設定允許跨域讀取的自有圖塊主機，預設同站載入。
+- `npm.cmd run package:vercel` 只準備本機部署包。組裝完成後可用 `node tests/browser.test.mjs output/實際目錄名` 驗證。可用 NEXT_PUBLIC_ASSET_BASE 設定允許跨域讀取的自有圖塊主機，預設同站載入。
 
 ## 2026-12-16 位置、查詢與效能
 
@@ -84,7 +84,7 @@ Dijkstra 比較距離與「距離＋3 × 直曬路長」兩種成本。選定時
 
 [高雄漫步正式站](https://kaohsiung-walk.vercel.app/) 由 Vercel 提供網頁、模型與貼圖。網頁不需要 Supabase 憑證。
 
-執行 `npm run package:vercel` 會建置並印出本次獨立的 `output/kaohsiung-walk-*` 目錄。只部署這個新目錄。不要直接部署專案根目錄、app/public、app/dist 或舊部署包，這些位置可能有原始圖檔或可還原原圖的分塊。若新增網頁資源，請同步更新 scripts/package-vercel.mjs 的檔案清單。Vercel 執行 assemble.cjs 合併分片並比對 SHA-256，最後發布 public 目錄。
+執行 `npm run package:vercel` 會建置並印出本次獨立的 `output/kaohsiung-walk-*` 目錄。只部署這個新目錄。不要直接部署專案根目錄、app/public、app/out 或舊部署包，這些位置可能有原始圖檔或可還原原圖的分塊。若新增網頁資源，請同步更新 scripts/package-vercel.mjs 的檔案清單。Vercel 執行 assemble.cjs 合併分片並比對 SHA-256，最後發布 public 目錄。
 
 發布程序需要 Python 3 與 Pillow，可用 PYTHON 環境變數指定直譯器。`scripts/release_assets.py` 產生 384 × 192 展示貼圖，核對與來源 JPEG 的 SHA-256 不同，替換圖塊索引，移除原始紋理位移表，縮小和模糊化航照，將 LOD1 頂點量化至 0.1 m 後再輸出展示用 JSON 和 Meshopt。這些轉換只在打包時執行。瀏覽器仍能讀取場景所需的衍生幾何、分析數值和展示貼圖。
 
@@ -135,7 +135,7 @@ npm.cmd run build
 npm.cmd run preview
 ```
 
-依終端顯示的網址開啟，預設 http://127.0.0.1:4173/ 。開發時用 npm.cmd run dev。app/dist 是建置好的靜態網站，需由 HTTP 網站根目錄提供。原始資料留在 dataset，公開發布前請確認航照、圖資和衍生資料的使用授權。
+依終端顯示的網址開啟，預設 http://127.0.0.1:4173/ 。開發時用 npm.cmd run dev。app/out 是建置好的靜態網站，需由 HTTP 網站根目錄提供。原始資料留在 dataset，公開發布前請確認航照、圖資和衍生資料的使用授權。
 
 左上角可直接跳到中山路騎樓、五福路口、公園步道或湖畔步橋。鳥瞰用左鍵旋轉、右鍵平移、滾輪縮放。步行用 WASD、方向鍵與滑鼠轉頭，Shift 快走，R 重設。觸控螢幕左側移動、右側轉頭。時間軸按台灣時間 05:00 至 19:00 播放。
 

@@ -7,8 +7,9 @@ stage=Path(tempfile.mkdtemp(prefix='rebuild-',dir=root/'output'))
 print(stage,flush=True)
 (stage/'output').mkdir()
 (stage/'app').mkdir()
-for ext in ('*.js','*.json','*.css','*.html'):
+for ext in ('*.js','*.json','*.css','*.mjs'):
     for file in (root/'app').glob(ext):shutil.copy(file,stage/'app')
+shutil.copytree(root/'app/app',stage/'app/app')
 shutil.copytree(root/'tests',stage/'tests')
 for name in ('scripts/compress.mjs','scripts/tiles.py','scripts/audit_scene.py','package.json'):
     shutil.copy(root/name,stage)
@@ -20,7 +21,7 @@ os.environ['BASISU']=str(root/'node_modules/basisu/bin/win/x64/basisu.exe')
 for script in ('prepare','survey','terrain','villages','paths'):
     subprocess.run([sys.executable,script+'.py'],cwd=stage,check=True)
 for file in ('indigo.jpg','exit2.jpg'):shutil.copy(root/'app/public/pilot'/file,stage/'app/public/pilot')
-for cmd in [['node','compress.mjs'],[sys.executable,'tiles.py'],['node','tests/scene.test.mjs'],['node','tests/pilot.test.mjs'],['node',root/'node_modules/vite/bin/vite.js','build','app']]:
+for cmd in [['node','compress.mjs'],[sys.executable,'tiles.py'],['node','tests/scene.test.mjs'],['node','tests/pilot.test.mjs'],['node',root/'node_modules/next/dist/bin/next','build','app','--webpack']]:
     subprocess.run(cmd,cwd=stage,check=True)
 def sha(file):return hashlib.sha256(file.read_bytes()).hexdigest()
 diff={}

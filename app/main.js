@@ -1,4 +1,4 @@
-import {welcome} from './tour.js'
+import {icons} from './icons.js'
 import {english,language} from './language.js'
 import {weather} from './weather.js'
 import {environment} from './environment.js'
@@ -21,10 +21,9 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {city} from './city.js'
 import {makeCollision} from './motion.js'
 const $=id=>document.getElementById(id)
-const icons={map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15M15 6v15',walk:'M15 4a1.6 1.6 0 1 0-3.2 0 1.6 1.6 0 1 0 3.2 0M5 13l2-4 5-2 3 5 4 1 M12 7l-2 7 5 3 1 5 M10 14l-2 5-4 2',reset:'M3 10a9 9 0 1 1 2 8 M3 4v6h6',help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 0-1 2M12 17v.2',pin:'M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5M18.5 18.5L20 20M4 20l1.5-1.5M18.5 5.5L20 4',play:'M7 4l12 8-12 8z',pause:'M8 5v14M16 5v14'}
 function icon(id){return '<svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="'+(id==='play'?'currentColor':'none')+'"><path d="'+icons[id]+'"/></svg>'}
 document.querySelectorAll('i').forEach(i=>i.innerHTML=icon(i.dataset.i))
-async function init(){
+export async function init(){
  language()
  $('date').value=today()
  const canvas=document.createElement('canvas')
@@ -480,17 +479,9 @@ async function init(){
   sun.shadow.dispose();renderer.dispose()
  })
  frame(0);performance.measure('首次繪製',{start:0})
- progress(100,'街區已就緒');$('load').remove()
- welcome(icon)
+ progress(100,'街區已就緒')
  el.addEventListener('webglcontextlost',e=>{
   e.preventDefault()
-  const msg=document.createElement('button')
-  msg.id='load';msg.textContent='顯示資源中斷，點此重新載入';msg.onclick=()=>location.reload()
-  document.body.append(msg)
+  window.dispatchEvent(new Event('walk:contextlost'))
  })
 }
-init().catch(e=>{console.error(e);$('load').textContent='場景載入失敗 · '+e.message
- const retry=document.createElement('button')
- retry.textContent='重新載入';retry.onclick=()=>location.reload();$('load').append(retry)
-})
-

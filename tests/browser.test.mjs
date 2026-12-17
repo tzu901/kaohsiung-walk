@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync} from 'node:fs'
 mkdirSync('output/playwright',{recursive:true})
 import {chromium} from 'playwright'
-import {preview} from 'vite'
-const server=await preview({root:process.argv[2]||'app',build:{outDir:process.argv[2]?'public':'dist'},preview:{host:'127.0.0.1',port:5190}})
+import {preview} from '../scripts/preview.mjs'
+const {server,url:baseURL}=await preview(process.argv[2] ? process.argv[2]+'/public' : 'app/out')
 const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']})
 try{
  const page=await browser.newPage({viewport:{width:1280,height:800},reducedMotion:'reduce'})
@@ -34,7 +34,7 @@ try{
    }
   }
  })
- await page.goto(server.resolvedUrls.local[0])
+ await page.goto(baseURL)
  await page.waitForFunction(()=>!document.querySelector('#load')||document.querySelector('#load button'),null,{timeout:100000})
  console.log(await page.locator('body').innerText())
  if(await page.locator('#load').count())throw Error('load failure')
@@ -341,15 +341,15 @@ try{
  await shot('teleport')
  await page.waitForTimeout(1500)
  assert.deepEqual(failures,[])
- await page.goto(server.resolvedUrls.local[0]+'sources.html')
+ await page.goto(baseURL+'sources.html')
  console.log(await page.title())
  await page.route('**/scene.json',r=>r.fulfill({status:503}))
- await page.goto(server.resolvedUrls.local[0])
+ await page.goto(baseURL)
  await page.waitForSelector('#load button');assert.match(await page.locator('#load').innerText(),/503/)
  console.log(await page.locator('#load').innerText())
  const noGL=await browser.newPage()
  await noGL.addInitScript(()=>{const old=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...args){return k==='webgl2'?null:old.call(this,k,...args)}})
- await noGL.goto(server.resolvedUrls.local[0])
+ await noGL.goto(baseURL)
  await noGL.waitForSelector('#load button');assert.match(await noGL.locator('#load').innerText(),/WebGL 2/)
  console.log(await noGL.locator('#load').innerText())
-}finally{await browser.close();server.httpServer.close()}
+}finally{await browser.close();server.close()}

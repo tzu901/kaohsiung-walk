@@ -6,6 +6,10 @@
 
 Walk around Central Park and the Xinkujue shopping district in Kaohsiung, Taiwan. Switch to a bird’s-eye view to explore zoning, or select a street sample to compare simulated sunlight hours and solar radiation.
 
+## Frontend
+
+Next.js App Router renders the React interface in `app/app/`. Tailwind CSS utilities complement the scene styles in `app/style.css`. After hydration, `SceneLoader` starts Three.js and the research tools run in a browser worker. Run `npm run build` and `npm run preview` for local static testing. For publication, use only the filtered output from `npm run package:vercel`.
+
 ## Run locally
 
 Use Node.js 22.12 or later. From a fresh checkout, run

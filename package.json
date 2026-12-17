@@ -1,27 +1,34 @@
 {
   "dependencies": {
     "@playwright/cli": "^0.1.26",
+    "@tailwindcss/postcss": "^4.3.5",
     "gsap": "^3.15.1",
     "html2canvas": "^1.4.1",
+    "next": "^16.5.3",
     "playwright": "^1.66.0",
+    "postcss": "^8.5.35",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "serve-handler": "^6.1.8",
     "suncalc": "^1.9.0",
+    "tailwindcss": "^4.3.5",
     "three": "^0.187.0",
     "threejs-tree-gen": "https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.15.0/threejs-tree-gen-2.15.0.tgz",
-    "vite": "^7.3.8"
+    "meshoptimizer": "^1.3.0"
   },
   "scripts": {
     "restore:web": "node scripts/restore-web.mjs",
     "compress": "node scripts/compress.mjs",
-    "dev": "vite app --host 127.0.0.1",
-    "build": "vite build app",
+    "dev": "next dev app --webpack -H 127.0.0.1",
+    "dev:open": "node scripts/open-dev.mjs",
+    "build": "next build app --webpack",
     "package:vercel": "npm run build && node scripts/package-vercel.mjs",
-    "preview": "vite preview app --host 127.0.0.1",
+    "preview": "node scripts/preview.mjs",
     "test:browser": "node tests/browser.test.mjs",
     "test": "node tests/scene.test.mjs && node tests/pilot.test.mjs"
   },
   "type": "module",
   "devDependencies": {
-    "basisu": "^1.16.3",
-    "meshoptimizer": "^1.3.0"
+    "basisu": "^1.16.3"
   }
 }

@@ -140,7 +140,7 @@
 - [x] **P1** 將大型場景拆成獨立空間 Tile。
 - [x] **P2** 實作 Spatial Streaming，依位置載入場景。
 - [x] **P2** 使用 Web Workers 處理適合平行化的生成任務。
-- [ ] **P2** 將大型靜態資產獨立至 Object Storage / CDN。 **（部分）** 已支援 VITE_ASSET_BASE，自有 CDN 尚未設定，無公開上傳。
+- [ ] **P2** 將大型靜態資產獨立至 Object Storage / CDN。 **（部分）** 已支援 NEXT_PUBLIC_ASSET_BASE，自有 CDN 尚未設定，無公開上傳。
 
 ## 10　GIS 精度與資料管理
 - [ ] **P0** 確認所有圖層使用一致的水平座標與垂直高程基準。 **（部分）** 已核對平面座標與場景換算，DEM 垂直基準不明，未做正式轉換。

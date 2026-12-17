@@ -24,3 +24,6 @@ app/*.json
 .playwright-cli/
 output/
 __pycache__/
+
+app/.next/
+app/out/

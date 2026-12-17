@@ -14,4 +14,4 @@ if args.rebuild:
 run(sys.executable,'scripts/audit_scene.py')
 run('node','tests/scene.test.mjs')
 run('node','tests/pilot.test.mjs')
-run('node','node_modules/vite/bin/vite.js','build','app')
+run('node','node_modules/next/dist/bin/next','build','app','--webpack')

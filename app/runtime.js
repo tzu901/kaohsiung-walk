@@ -1,14 +1,13 @@
 import {english} from './language.js'
 const $=id=>document.getElementById(id)
 export function progress(percent,label){
- const bar=document.querySelector('#load progress')
- bar.value=Math.round(percent)
+ percent=Math.round(percent)
  if(english())label=percent<15?'Reading terrain':percent<20?'Building streets':percent<65?'Loading textures':percent<90?'Decoding facades':percent<97?'Placing models':'Drawing scene'
- $('stage').textContent=label+' · '+bar.value+'%'
+ window.dispatchEvent(new CustomEvent('walk:progress',{detail:{percent,label}}))
 }
 
 export async function checked(url){
- const cdn=import.meta.env.VITE_ASSET_BASE?.replace(/\/$/,'')
+ const cdn=process.env.NEXT_PUBLIC_ASSET_BASE?.replace(/\/$/,'')
  const response=await fetch(cdn&&url.startsWith('/tiles/')?cdn+url:url)
  if(!response.ok)throw Error(url+' HTTP '+response.status)
  return response

@@ -26,13 +26,15 @@ const mesh=MeshoptEncoder.encodeVertexBuffer(Buffer.concat(streams),model.count/
 writeFileSync(web+'/lod1.meshopt',Buffer.concat([prefix,header,mesh]))
 const files=['index.html','sources.html','terrain.json','scene.json','pilot/exit2.jpg',
  'pilot/survey.json','vegetation.png',
- ...readdirSync('app/dist/assets').filter(f=>/^[\w.-]+\.(js|css|wasm)$/.test(f)).map(f=>'assets/'+f),
+ ...readdirSync('app/out/_next/static',{recursive:true,withFileTypes:true})
+  .filter(entry=>entry.isFile()&&!entry.name.endsWith('.map'))
+  .map(entry=>join(entry.parentPath,entry.name).replaceAll('\\','/').slice('app/out/'.length)),
  'lod1.meshopt','basis/basis_transcoder.js','basis/basis_transcoder.wasm','walls.ktx2','roofs.ktx2',
  'lod1.json','roofs.jpg','aerial.jpg','walls.jpg','tiles/preview.bin',...readdirSync(web+'/tiles').filter(f=>/^(-?\d+_-?\d+\.bin|index\.json)$/.test(f)).map(f=>'tiles/'+f)]
 const manifest={}
 for(const file of files){
  const derived=/^(sources\.html|pilot\/|lod1\.|aerial\.|tiles\/(?!preview\.bin$))/.test(file)
- const b=readFileSync((derived?web:'app/dist')+'/'+file)
+ const b=readFileSync((derived?web:'app/out')+'/'+file)
  const parts=[]
  mkdirSync(dirname(dir+'/'+file),{recursive:true})
  const step=b.length<2100000?b.length:1950000

@@ -4,7 +4,7 @@ from io import BytesIO
 from PIL import Image, ImageFilter
 import json, sys, hashlib, re
 
-src = Path('app/dist')
+src = Path('app/out')
 out = Path(sys.argv[1])
 (out/'tiles').mkdir()
 (out/'pilot').mkdir()
