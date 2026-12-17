@@ -1,6 +1,38 @@
 import * as T from 'three'
 import {fallingLeaves} from './falling.js'
 
+// A single world-space light map keeps every pool visible without a light per pixel per lamp.
+function streetLighting(d,lamps){
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=1200
+ const ctx=canvas.getContext('2d')
+ ctx.scale(2,2);ctx.translate(300,300)
+ ctx.fillStyle='black';ctx.fillRect(-300,-300,600,600)
+ ctx.globalCompositeOperation='lighter'
+ for(const [x,y,z] of lamps){
+  const radius=y>4?17:8
+  const g=ctx.createRadialGradient(x,z,0,x,z,radius)
+  g.addColorStop(0,'#ffcf8a');g.addColorStop(.4,'#916336');g.addColorStop(1,'black')
+  ctx.fillStyle=g;ctx.fillRect(x-radius,z-radius,2*radius,2*radius)
+ }
+ const map=new T.CanvasTexture(canvas),point=new T.Vector3(),materials=[]
+ map.channel=1
+ for(const mesh of [d.groundMesh,d.pavingMesh]){
+  mesh.updateWorldMatrix(true,false)
+  const positions=mesh.geometry.attributes.position,uv=new Float32Array(positions.count*2)
+  for(let i=0;i<positions.count;i++){
+   point.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld)
+   uv[2*i]=.5+point.x/600;uv[2*i+1]=.5-point.z/600
+  }
+  mesh.geometry.setAttribute('uv1',new T.BufferAttribute(uv,2))
+  for(const mat of [mesh.material].flat()){
+   mat.lightMap=map;mat.lightMapIntensity=0;mat.needsUpdate=true
+   materials.push(mat)
+  }
+ }
+ return on=>{for(const mat of materials)mat.lightMapIntensity=on?3.2:0}
+}
+
 // Distant canopy clusters reuse the species batches and never replace nearby trunks.
 export function environment(scene,d){
  const leaves=fallingLeaves(scene,d)
@@ -44,17 +76,27 @@ export function environment(scene,d){
  lamps.forEach(([x,y,z],i)=>{q.scale.set(.72,.13,.39);q.rotation.y=0;q.position.set(x,y+d.terrain.grade(x,z),z);q.updateMatrix();bulbs.setMatrixAt(i,q.matrix)})
  scene.add(bulbs)
  const lights=Array.from({length:4},()=>{const light=new T.PointLight(0xffd698,0,19,1.65);scene.add(light);return light})
- const dist=(p,x,z)=>(p.x-x)**2+(p.z-z)**2
+ const illuminate=streetLighting(d,lamps)
+ const view=new T.Frustum(),projection=new T.Matrix4()
+ const fixtures=lamps.map(([x,y,z])=>({
+  sphere:new T.Sphere(new T.Vector3(x,y+d.terrain.grade(x,z)-.2,z),6),
+  intensity:y>4?135:44
+ }))
  return (camera,night,time,trees,buildings,animated)=>{
   leaves(camera,time,trees&&animated)
   const p=camera.position
   clock.value=time
   bulbs.visible=night&&buildings
-  if(bulbs.visible)lamps.sort(([x,,z],[a,,b])=>dist(p,x,z)-dist(p,a,b))
+  illuminate(bulbs.visible)
+  if(bulbs.visible){
+   camera.updateMatrixWorld()
+   view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+   for(const f of fixtures)f.score=p.distanceToSquared(f.sphere.center)+(view.intersectsSphere(f.sphere)?0:1e6)
+   fixtures.sort((a,b)=>a.score-b.score)
+  }
   lights.forEach((light,i)=>{
-   const [x,y,z]=lamps[i]
-   light.position.set(x,y+d.terrain.grade(x,z)-.2,z)
-   light.intensity=bulbs.visible?(y>4?112:36):0
+   light.position.copy(fixtures[i].sphere.center)
+   light.intensity=bulbs.visible?fixtures[i].intensity:0
   })
   for(const t of d.foliage)t.visible=trees&&t.boundingSphere.distanceToPoint(p)<475
   for(const [tree,far] of groups){

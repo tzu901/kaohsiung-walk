@@ -1,3 +1,4 @@
+import {alignedRoute} from './lanes.js'
 import {vehicleTrack,occupancy,touches,overlap} from './vehicle.js'
 import * as T from 'three'
 import paths from './paths.json' with {type:'json'}
@@ -28,7 +29,8 @@ const speeds=[0,1].map(lane=>Array.from(profiles.values())
 
 export function trafficFlow(){
  const grid=occupancy()
- const lanes=paths.traffic.map((spec,i)=>{
+ const lanes=paths.traffic.map((source,i)=>{
+  const spec=alignedRoute(source,i)
   const track=vehicleTrack(route(spec.path))
   const target=track.length/(spec.small?46:spec.axis!=null?33:48)
   const limit=Math.max(1,Math.floor(track.length/10))
@@ -45,15 +47,18 @@ export function trafficFlow(){
    }
   }
   // Alternate approaches at the Wufu / Wenheng intersection.
-  let junction=null,nearest=10
+  const junctions=[]
+  let nearest=Infinity
   for(let s=0;s<track.length;s++){
    const p=track.pose(s,'car'),distance=Math.hypot(p.x-188,p.z-97)
-   if(distance<nearest){
-    nearest=distance
-    junction={stop:s-16,axis:Math.abs(p.fx)>.7?1:0}
-   }
+   if(distance>20){nearest=Infinity;continue}
+   if(distance>=nearest||distance>13)continue
+   const approach=track.pose(s-15,'car')
+   if(nearest!==Infinity)junctions.pop()
+   junctions.push({stop:s-18,axis:Math.abs(approach.fx)>.7?1:0})
+   nearest=distance
   }
-  return {...spec,i,track,target,limit,junction,alley,cars:[],next:0,serial:0}
+  return {...spec,i,track,target,limit,junctions,alley,cars:[],next:0,serial:0}
  })
  // Allocate vehicles by lane length with one guaranteed route per street.
  // Add the remaining lanes before doubling up at normal density.
@@ -91,7 +96,7 @@ export function trafficFlow(){
   if(cars.length>=desired||t<l.next)return
   // Several feeder routes share the same physical entrance and merge.
   // Keep a minimum headway there even at the highest density setting.
-  const spacing=Math.max(l.axis==null?42:18,track.length/desired*(l.axis==null?1.5:1))
+  const spacing=Math.max(l.axis==null?60:18,track.length/desired*(l.axis==null?1.5:1))
   if(cars.length&&cars.at(-1).s<spacing)return
   const j=l.serial,profile=sumo==null?null:speeds[sumo][j%speeds[sumo].length]
   const kind=small||(!profile&&(i+j)%4===0)?'scooter':'car'
@@ -120,7 +125,13 @@ export function trafficFlow(){
      break
     }
    }
-   return first<5&&(second<first||second===first&&b.lane<a.lane)
+   if(first===5||second>first||second===first&&b.lane>a.lane)return false
+   // A stopped queue cannot reserve a crossing it cannot clear. Still
+   // respect the current footprint and the hard collision check below.
+   if(second>0&&b.speed===0){
+    for(let s=1;s<=4;s++)if(grid.occupied(b.track.pose(b.s+s,b.kind),b))return false
+   }
+   return true
   })
  }
  function advance(t,dt,player,crossing){
@@ -152,8 +163,7 @@ export function trafficFlow(){
     const bend=Math.abs(pose.fx*ahead.fz-pose.fz*ahead.fx)
     const turnLimit=Math.sqrt(10/Math.max(.01,bend))
     let clearance=Math.min(gap,light)
-    const j=lane.junction
-    if(j&&a.s<=j.stop&&lights[j.axis]!=='green')clearance=Math.min(clearance,j.stop-a.s)
+    for(const j of lane.junctions)if(a.s<=j.stop&&lights[j.axis]!=='green')clearance=Math.min(clearance,j.stop-a.s)
     if(lead&&lane.alley&&lead.s<lane.alley[1]+5)
      clearance=Math.min(clearance,Math.max(0,lane.alley[0]-6-a.s))
     if(player){

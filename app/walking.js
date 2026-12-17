@@ -17,7 +17,7 @@ export function preferences(){
   e.preventDefault()
   open()
  })
- const values={speed:7,bob:25}
+ const values={speed:10,bob:25}
  for(const id of ['fov','eye']){
   const slider=$(id)
   try{slider.value=localStorage.getItem('kh.v5.'+id)??slider.value}catch{}

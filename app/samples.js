@@ -15,15 +15,15 @@ export function sampleLayer(scene,camera,el,d,redraw,select,eyeHeight){
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
     chosen=float(number==selected);
     visibility=1.-walking*smoothstep(13.,42.,distance(cameraPosition,(modelMatrix*vec4(position,1.)).xyz));
-    gl_PointSize=scale*(clamp(600./gl_Position.w,2.6,7.)+chosen*7.);
+    gl_PointSize=scale*(clamp(780./gl_Position.w,3.6,10.)+chosen*7.);
    }`,
   fragmentShader:`
    varying float chosen,visibility;
    void main(){
     float r=distance(gl_PointCoord,vec2(.5));
     if(r>.5)discard;
-    vec3 color=mix(vec3(.70,.88,.89),vec3(1.,.62,.08),chosen);
-    gl_FragColor=vec4(r>.38?vec3(.13,.28,.29):color,mix(.64,1.,chosen)*visibility);
+    vec3 color=mix(vec3(.16,1.,.94),vec3(1.,.62,.08),chosen);
+    gl_FragColor=vec4(r>.39?vec3(.02,.15,.19):r>.31?vec3(1.):color,mix(.88,1.,chosen)*visibility);
    }`
  })
  const dots=new T.Points(geometry,material)

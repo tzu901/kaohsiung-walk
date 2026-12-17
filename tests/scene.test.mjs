@@ -1,3 +1,4 @@
+import {roads,centres} from '../app/lanes.js'
 import {columns} from '../app/arcade.js'
 import {makeCollision} from '../app/motion.js'
 import {readFileSync} from 'node:fs'
@@ -126,6 +127,21 @@ console.log('Road trees, Wufu starting point, hourly and monthly radiation verif
 
 // Density changes must never insert or delete cars mid-trip.
 const flow=trafficFlow(),baseCount=flow.target
+// Sample the smoothed vehicle poses on both sides of each marked boulevard.
+for(const l of flow.lanes.filter(l=>l.axis!=null)){
+ for(const [x,z,u,v] of l.axis===0?[roads.north,roads.south]:[roads.east,roads.west]){
+  const len=Math.hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len
+  let count=0
+  for(let s=0;s<l.track.length;s+=3){
+   const p=l.track.pose(s,'car'),along=(p.x-x)*dx+(p.z-z)*dz
+   if(along<6||along>len-6)continue
+   const offset=(p.z-z)*p.fx-(p.x-x)*p.fz
+   assert(Math.abs(offset-centres[l.i%2])<.03,`Lane ${l.i} at ${s} m has offset ${offset}`)
+   count++
+  }
+  assert(count>20)
+ }
+}
 const edge=p=>Math.max(Math.abs(p.x),Math.abs(p.z))>=300
 assert.equal(flow.vehicles.length,0)
 for(const l of flow.lanes)for(const s of [0,l.track.length])assert(edge(l.track.pose(s,'car')))
@@ -187,8 +203,8 @@ for(let tick=1;tick<=3000;tick++){
  if(tick%600===0)assert(!p.active,'Crossing must clear before green')
 }
 assert.equal(completed,5)
-assert(peak.lanes.filter(l=>l.axis!=null).every(l=>l.serial>l.cars.length))
-console.log('Five complete pedestrian crossings and all eight approaches flowing at 200%')
+assert(peak.lanes.every(l=>l.serial>l.cars.length),'Every route must exit at peak density')
+console.log('Five complete pedestrian crossings and all routes flowing at 200%')
 const trips=trafficFlow()
 for(let tick=1;tick<=3000;tick++)trips.advance(tick/10,.1)
 assert(trips.lanes.every(l=>l.serial>l.cars.length),'Each route must have at least one boundary exit')

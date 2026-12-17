@@ -174,9 +174,9 @@ dialog#walking{position:fixed;inset:0;margin:auto;width:min(360px,94vw);max-heig
 #openMap{width:auto;height:auto;padding:0;background:transparent;margin:auto}
 #landToggle,#atlasToggle{border:1px solid #21574e44;justify-content:center;background:#fbfefbea;color:#17473e;height:44px;font-size:13px}
 #landToggle[aria-pressed=true],#atlasToggle[aria-pressed=true]{background:#18594f;color:white}
-#atlas{width:min(94vw,calc(100dvh - 180px),780px);min-width:min(94vw,290px);max-width:94vw;max-height:96dvh;padding:14px;overflow:auto}
+#atlas{width:min(94vw,calc(100dvh - 246px),780px);min-width:min(94vw,290px);max-width:94vw;max-height:96dvh;padding:14px;overflow:auto}
 #largeMap{display:block;width:100%;height:auto;margin:10px 0;cursor:crosshair;border-radius:9px}
-#legend:not([hidden]){display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12px}
+#atlas #legend{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12px}
 :is(#legend,#miniLegend) span:before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;background:var(--color)}
 #zone{min-height:23px;font-size:14px;font-weight:600}
 #mapHint{font-size:12px}
@@ -226,7 +226,7 @@ aside.panel{padding:0;border:none;box-shadow:none;background:transparent;backdro
 #zoomReset{font-size:13px;font-variant-numeric:tabular-nums}
 #destination{font-size:13px;flex-wrap:wrap;justify-content:flex-end}
 #confirmTrip{background:#18594f;color:white}
-#atlas{width:min(94vw,calc(100dvh - 216px),780px)}
+
 @media(max-width:420px){
  #atlas{padding:10px}
  .atlasBar button,.atlasBar #atlasToggle{font-size:12px;padding:0 4px;min-width:30px}
@@ -241,4 +241,25 @@ aside.panel{padding:0;border:none;box-shadow:none;background:transparent;backdro
 }
 @media(max-height:590px) and (min-width:700px){
  section.panel.open{bottom:76px;width:350px}
+}
+
+/* Keep map coordinates under the pointer when a selection or layer changes. */
+#atlas #destination[hidden],#atlas #legend[hidden]{display:flex!important;visibility:hidden}
+#atlas #destination{gap:4px;align-items:center;min-height:44px}
+#mapHint{display:block;min-height:2.9em;line-height:1.45}
+#zone{height:1.7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#welcome{width:min(420px,92vw);padding:24px;line-height:1.7}
+#welcome h2{margin:16px 0 6px;font-size:22px}
+#tourBody{min-height:6.8em;margin:0 0 16px;color:#385953}
+#tourIcon{display:grid;place-items:center;background:#d7efe5;border-radius:14px;width:46px;height:46px}
+#tourIcon svg{width:25px;height:25px}
+#tourSkip,#tourNext{margin-left:auto}
+#tourBack:disabled{visibility:hidden}
+#tourNext,#tourReplay{background:#18594f;color:white}
+#tourCount{margin-left:12px;color:#386458}
+@media(max-width:370px){#destination{flex-wrap:nowrap}#targetCoords{max-width:140px}}
+@media(max-height:525px) and (min-width:560px){
+ #atlas[open]{display:grid;width:min(96vw,740px);grid-template-columns:min(48vw,82dvh) 1fr;column-gap:14px;align-items:center}
+ #largeMap{grid-column:1;grid-row:1/6;margin:0}
+ #atlas .atlasBar{flex-wrap:wrap}
 }

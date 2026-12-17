@@ -31,6 +31,11 @@
 <small>依照片重建立面，柱距、退縮與高度為近似值。影像年份不代表現在店況。</small>
 </div>
 <div id="sampleHint" class="panel" role="status" hidden></div><div id="pins"></div>
+<dialog id="welcome" aria-labelledby="tourTitle">
+<div class="row"><span id="tourIcon"></span><strong id="tourCount"></strong><button id="tourSkip">略過</button></div>
+<div aria-live="polite"><h2 id="tourTitle"></h2><p id="tourBody"></p></div>
+<div class="row"><button id="tourBack">上一步</button><button id="tourNext" autofocus>下一步</button></div>
+</dialog>
 <dialog id="atlas">
 <div class="atlasBar"><button id="atlasToggle"></button><button id="zoomOut" aria-label="縮小">−</button><button id="zoomReset" title="顯示全區">1×</button><button id="zoomIn" aria-label="放大">+</button><button id="closeMap" aria-label="關閉">×</button></div>
 <canvas id="largeMap" width="1200" height="1200"></canvas>
@@ -50,7 +55,7 @@
 <div id="positionInfo" class="panel"><div><i data-i="pin"></i><span id="where"></span></div><div id="coords" title="WGS84"></div></div>
 <div id="tips" class="panel"></div>
 </div><div id="load" role="status"><span id="stage">正在啟動街區…</span><progress max="100" value="0"></progress></div>
-<dialog><button id="close">×</button><h2>探索高雄</h2><p>選擇「研究分析」，點選場景中的採樣點查看日照與輻射量，或開啟統計表。輪椅模式降低視點，限制坡度、跳躍及站口階梯。選取 B1 會切回步行。路線僅為模型模擬，未經無障礙現勘。</p><p>從「前往地點」選一站開始步行。手機用左半邊移動、右半邊轉頭，點太陽調整時間。迷路或卡住時，按底部回轉箭頭回到起點。</p><p>點放大鏡查詢地標、村里或建物。按 M 或點小地圖展開全區。滾輪或雙指縮放，拖曳平移，點選目的地後按「傳送」。小地圖朝北，扇形代表視線。經緯度與村里以鳥瞰中心或步行位置為準，地下顯示地面投影。按 H 隱藏或恢復介面。</p><p><b>鳥瞰</b>　WASD 平移、Shift 加速，左鍵拖曳旋轉，右鍵平移，滾輪縮放。選取地標可以移動到附近。預設顯示 LOD1 與大統舊量體。點選建物可查詢編號、高度與所在里，並匯出點資料。步行沿用 LOD1 原圖，捷運入口保留可通行模型。</p><p><b>步行</b>　W A S D 或方向鍵移動，點一下畫面後移動滑鼠轉頭，Esc 釋放滑鼠並開啟設定。按住 Shift 快走，空白鍵跳躍，R 回到起點。往捷運 2 號口的階梯前進即可上下樓梯。觸控時用左側滑動移動，右側轉頭。</p><p><b>日照</b>　選擇日期，拖曳或播放時間軸。台灣時間 UTC+8，陰影為模型估計。</p></dialog>
+<dialog><button id="close">×</button><h2>探索高雄</h2><button id="tourReplay">重新導覽</button><p>選擇「研究分析」，點選場景中的採樣點查看日照與輻射量，或開啟統計表。輪椅模式降低視點，限制坡度、跳躍及站口階梯。選取 B1 會切回步行。路線僅為模型模擬，未經無障礙現勘。</p><p>從「前往地點」選一站開始步行。手機用左半邊移動、右半邊轉頭，點太陽調整時間。迷路或卡住時，按底部回轉箭頭回到起點。</p><p>點放大鏡查詢地標、村里或建物。按 M 或點小地圖展開全區。滾輪或雙指縮放，拖曳平移，點選目的地後按「傳送」。小地圖朝北，扇形代表視線。經緯度與村里以鳥瞰中心或步行位置為準，地下顯示地面投影。按 H 隱藏或恢復介面。</p><p><b>鳥瞰</b>　WASD 平移、Shift 加速，左鍵拖曳旋轉，右鍵平移，滾輪縮放。選取地標可以移動到附近。預設顯示 LOD1 與大統舊量體。點選建物可查詢編號、高度與所在里，並匯出點資料。步行沿用 LOD1 原圖，捷運入口保留可通行模型。</p><p><b>步行</b>　W A S D 或方向鍵移動，點一下畫面後移動滑鼠轉頭，Esc 釋放滑鼠並開啟設定。按住 Shift 快走，空白鍵跳躍，R 回到起點。往捷運 2 號口的階梯前進即可上下樓梯。觸控時用左側滑動移動，右側轉頭。</p><p><b>日照</b>　選擇日期，拖曳或播放時間軸。台灣時間 UTC+8，陰影為模型估計。</p></dialog>
 <dialog id="sampleDetail"><button id="closeSample" aria-label="關閉">×</button>
 <h2 id="sampleTitle"></h2><div id="sampleLocation"></div><div id="sampleNumbers"></div>
 <div class="row"><strong id="plotLabel"></strong><select id="interval"><option value="hour">當日逐時</option><option value="month">全年逐月</option></select></div>

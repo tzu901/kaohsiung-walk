@@ -1,3 +1,4 @@
+import {roads,dividers,centres} from './lanes.js'
 // Local x=east, z=south. Control points traced from the April 2025 ortho.
 export function markings(c,polygon){
  const white='#f3f1de'
@@ -29,22 +30,22 @@ export function markings(c,polygon){
  function boulevard(L){
   for(const y of [-.16,.16])line(0,y,L,y,.13,'#f1b745')
   for(const s of [-1,1]){
-   for(const y of [3.2,6.5,9.7])line(0,y*s,L,y*s,.15,white,[4,5])
+   for(const y of dividers)line(0,y*s,L,y*s,.15,white,[4,5])
    line(0,s*12.55,L,s*12.55,.14)
    line(0,s*13.12,L,s*13.12,.18,'#d64d43')
-   for(let x=18;x<L-10;x+=56)for(const y of [1.6,4.8,8.1])arrow(x,y*s,s<0?Math.PI:0)
+   for(let x=18;x<L-10;x+=56)for(const y of centres)arrow(x,y*s,s<0?Math.PI:0)
   }
  }
- axis(-9,-234,-51,151,L=>{
+ axis(...roads.north,L=>{
   boulevard(L)
   line(L-1,0,L-1,12.6,.38)
   line(L-6,0,L-6,12.6,.32)
   waiting(L-5.9,5,4.8,7.4)
   for(let i=0;i<6;i++)line(L-26+i*4,5,L-23+i*4,5,.17)
  })
- axis(-46,208,-15,298, boulevard)
- axis(-26,171,282,62,boulevard)
- axis(-289,261,-81,191,boulevard)
+ axis(...roads.south,boulevard)
+ axis(...roads.east,boulevard)
+ axis(...roads.west,boulevard)
  crossing(-67,163,-39,152)
  crossing(-33,157,-28,181)
  crossing(-78,173,-70,204)

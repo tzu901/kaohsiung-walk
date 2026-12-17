@@ -11,6 +11,7 @@ const server=await preview({root:'app',preview:{host:'127.0.0.1',port:5195}})
 const browser=await chromium.launch({channel:'msedge'})
 try{
  const page=await browser.newPage({viewport:{width:1024,height:640},reducedMotion:'reduce'})
+ await page.addInitScript(()=>localStorage.setItem('kh.tour.1','done'))
  const rows=[]
  mkdirSync('output/streets',{recursive:true})
  for(let s=5;s<path.length-5;s+=spacing){

@@ -117,7 +117,7 @@ export function paving(scene,d,canvas,texture){
   geo.addGroup(start,indices.length-start,material)
  }
  geo.setIndex(indices)
- const m=new T.Mesh(geo,materials);m.receiveShadow=true;scene.add(m)
+ const m=new T.Mesh(geo,materials);m.receiveShadow=true;scene.add(m);d.pavingMesh=m
 }
 
 import {alleyPoint} from './alley.js'

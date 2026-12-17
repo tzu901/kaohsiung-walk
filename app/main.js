@@ -1,3 +1,4 @@
+import {welcome} from './tour.js'
 import {english,language} from './language.js'
 import {weather} from './weather.js'
 import {environment} from './environment.js'
@@ -342,11 +343,11 @@ async function init(){
   sun.position.set(position.x,position.y,position.z).multiplyScalar(520).add(center)
   night=h<.04
   const daylight=T.MathUtils.clamp((h+.1)*3.3,0,1)
-  ambient.intensity=.48+daylight*1.35;sun.intensity=Math.max(0,Math.min(2.25,h*6))
+  ambient.intensity=.22+daylight*1.61;sun.intensity=Math.max(0,Math.min(2.25,h*6))
   sun.color.set(0xffb774).lerp(new T.Color(0xfff6e8),Math.min(1,Math.max(0,h*1.3)))
-  sky.set(0x344563).lerp(new T.Color(0xc1e0f2),daylight)
+  sky.set(0x1b2843).lerp(new T.Color(0xc1e0f2),daylight)
   const cloudy=$('weather').value!=='clear'
-  if(cloudy){sky.lerp(new T.Color(0x82949c),.62);sun.intensity*=.18}
+  if(cloudy){sky.lerp(new T.Color(0x82949c),.12+.5*daylight);sun.intensity*=.18}
   scene.fog.density=cloudy?.0055:.00285
   scene.fog.color.copy(sky)
   const r=walking?72:290
@@ -465,6 +466,7 @@ async function init(){
  })
  frame(0);performance.measure('首次繪製',{start:0})
  progress(100,'街區已就緒');$('load').remove()
+ welcome(icon)
  el.addEventListener('webglcontextlost',e=>{
   e.preventDefault()
   const msg=document.createElement('button')
