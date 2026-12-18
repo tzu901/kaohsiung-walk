@@ -31,3 +31,9 @@ npm run dev
 | Open settings or close a dialog | Esc |
 
 [Technical notes in Chinese](docs/technical-notes.md) · [Changelog](docs/CHANGELOG.md) · [Data credits](https://kaohsiung-walk.vercel.app/sources.html)
+
+## License
+
+Kaohsiung Walk’s original source code is licensed under the [GNU General Public License version 3 only](LICENSE) (`GPL-3.0-only`).
+
+Third-party libraries, geographic data, imagery, and models retain their respective licenses. See [Data credits](https://kaohsiung-walk.vercel.app/sources.html) for data sources and attribution.

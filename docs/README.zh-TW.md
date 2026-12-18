@@ -37,3 +37,9 @@ npm run dev
 | 開啟設定或關閉對話框 | Esc |
 
 [技術筆記](technical-notes.md) · [更新紀錄](CHANGELOG.md) · [資料來源](https://kaohsiung-walk.vercel.app/sources.html)
+
+## 授權條款
+
+Kaohsiung Walk 的原創程式碼採用 [GNU 通用公共授權條款第 3 版](../LICENSE)（僅限第 3 版，`GPL-3.0-only`）。
+
+第三方函式庫、地理資料、影像與模型各自適用原有的授權條款。資料出處與署名資訊請見[資料來源](https://kaohsiung-walk.vercel.app/sources.html)。
